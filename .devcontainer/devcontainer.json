@@ -1,0 +1,6 @@
+{
+  "name": "Travel Reservation",
+  "image": "mcr.microsoft.com/devcontainers/php:1-8.4-bookworm",
+  "forwardPorts": [8000, 3306],
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y mariadb-server && curl -sS https://getcomposer.org/installer | php && sudo mv composer.phar /usr/local/bin/composer"
+}
