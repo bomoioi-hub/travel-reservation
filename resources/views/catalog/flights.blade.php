@@ -9,8 +9,8 @@
     @forelse ($flights as $flight)
         <article class="offer">
             <div class="offer-main">
-                <h2>{{ $flight->origin }} ke {{ $flight->destination }}</h2>
-                <p class="mb-0">{{ $flight->airline }} {{ $flight->flight_number }}<br>Berangkat <x-waktu :value="$flight->departs_at" />, tiba <x-waktu :value="$flight->arrives_at" /></p>
+                <h2 class="visually-hidden">{{ $flight->origin }} ke {{ $flight->destination }}, {{ $flight->airline }} {{ $flight->flight_number }}</h2>
+                <x-rute :flight="$flight" />
             </div>
             <div class="offer-side">
                 <strong class="price"><x-rupiah :value="$flight->price" /></strong><span class="text-secondary">per kursi</span>

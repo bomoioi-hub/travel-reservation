@@ -22,7 +22,7 @@
             @if ($isOwnAccount)<div class="form-text">Peran akun sendiri tidak dapat diubah.</div>@endif
         </div>
         <div id="company-field" data-roles='@json($operatorRoles)'>
-            <x-field name="company_name" label="Nama perusahaan" :value="$profile?->company_name" maxlength="150" hint="Wajib untuk operator." />
+            <x-field name="company_name" label="Nama perusahaan" :value="$profile?->company_name" maxlength="150" hint="Wajib untuk operator" />
         </div>
         <div id="phone-field">
             <x-field name="phone" label="Nomor telepon" type="tel" :value="$profile?->phone" maxlength="30" />

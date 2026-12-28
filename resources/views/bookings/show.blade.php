@@ -18,7 +18,7 @@
                 </dl>
                 <form method="POST" action="{{ route('bookings.pay', $booking) }}" enctype="multipart/form-data">
                     @csrf
-                    <x-field name="proof" label="Bukti bayar" type="file" accept=".jpg,.jpeg,.png,.pdf" hint="JPG, PNG, atau PDF, paling besar 4 MB." required />
+                    <x-field name="proof" label="Bukti bayar" type="file" accept=".jpg,.jpeg,.png,.pdf" hint="JPG, PNG, atau PDF, paling besar 4 MB" required />
                     <button class="btn btn-primary">Unggah bukti bayar</button>
                 </form>
                 <form method="POST" action="{{ route('bookings.cancel', $booking) }}" class="mt-4" onsubmit="return confirm('Batalkan booking ini?')">

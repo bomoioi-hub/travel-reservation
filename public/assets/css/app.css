@@ -1,4 +1,7 @@
-/* Overpass diturunkan dari huruf rambu jalan; warna kuning-hitam mengikuti papan penunjuk arah bandara. */
+/*
+ * Overpass diturunkan dari huruf rambu jalan; kuning-hitam mengikuti papan penunjuk arah bandara.
+ * Jarak kelipatan 4px. Huruf 14, 16, 20, 28, dan 56px. Ketebalan 400, 500, dan 600.
+ */
 @font-face {
     font-family: "Overpass";
     src: url("../fonts/overpass-latin-wght-normal.woff2") format("woff2");
@@ -8,107 +11,187 @@
 
 :root {
     --sign: #ffc72c;
-    --sign-deep: #e8ab00;
+    --sign-deep: #f0b400;
     --ink: #1b2327;
     --muted: #56646b;
-    --line: #d5dcdf;
-    --surface: #f3f6f7;
+    --line: #dde3e5;
+    --field: #8b989e;
+    --surface: #f4f6f7;
     --sea: #00616e;
     --sea-deep: #00474f;
+    --good: #17663a;
+    --bad: #a3261c;
+    --wait: #7a4b00;
+    --radius: 8px;
+    --radius-card: 12px;
+    --control: 44px;
+    --ease: cubic-bezier(.22, 1, .36, 1);
 
     --bs-body-font-family: "Overpass", "Segoe UI", sans-serif;
     --bs-body-color: var(--ink);
-    --bs-body-line-height: 1.55;
+    --bs-body-line-height: 1.5;
+    --bs-emphasis-color: var(--ink);
     --bs-secondary-color: var(--muted);
+    --bs-secondary-rgb: 86, 100, 107;
+    --bs-body-color-rgb: 27, 35, 39;
     --bs-border-color: var(--line);
     --bs-link-color-rgb: 0, 97, 110;
     --bs-link-hover-color-rgb: 0, 71, 79;
-    --bs-border-radius: 4px;
+    --bs-border-radius: var(--radius);
+    --bs-border-radius-sm: 6px;
+    --bs-border-radius-lg: var(--radius);
 }
 
-body { min-height: 100vh; display: flex; flex-direction: column; }
-main { flex: 1; padding-block: 2.5rem 4rem; }
-h1 { font-size: 1.9rem; font-weight: 800; letter-spacing: -.01em; margin-bottom: .25rem; }
-h2 { font-size: 1.2rem; font-weight: 700; }
+body { min-height: 100vh; display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
+main { flex: 1; padding-block: 40px 64px; }
+h1, h2, h3 { font-weight: 600; }
+h1 { font-size: 28px; line-height: 32px; margin-bottom: 8px; }
+h2 { font-size: 20px; line-height: 28px; }
+b, strong, .fw-bold { font-weight: 600 !important; }
 .lead-text { color: var(--muted); max-width: 62ch; }
+.small { font-size: 14px; }
 
 :focus-visible { outline: 3px solid var(--sea); outline-offset: 2px; box-shadow: none !important; }
 
-.btn { --bs-btn-font-weight: 700; }
+/* Kontrol: tombol dan isian selalu sama tinggi */
+.btn {
+    --bs-btn-font-weight: 500; --bs-btn-padding-x: 16px; --bs-btn-padding-y: 0; --bs-btn-line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center; min-height: var(--control);
+    transition: color 150ms var(--ease), background-color 150ms var(--ease), border-color 150ms var(--ease);
+}
+.btn-sm { --bs-btn-padding-x: 12px; min-height: 32px; }
+.btn-lg { --bs-btn-font-size: 16px; --bs-btn-padding-x: 20px; min-height: 48px; }
 .btn-primary {
     --bs-btn-bg: var(--sea); --bs-btn-border-color: var(--sea);
     --bs-btn-hover-bg: var(--sea-deep); --bs-btn-hover-border-color: var(--sea-deep);
     --bs-btn-active-bg: var(--sea-deep); --bs-btn-active-border-color: var(--sea-deep);
+    --bs-btn-disabled-bg: var(--field); --bs-btn-disabled-border-color: var(--field);
 }
+.btn-dark { --bs-btn-bg: var(--ink); --bs-btn-border-color: var(--ink); }
 .btn-outline-ink {
-    --bs-btn-color: var(--ink); --bs-btn-border-color: var(--ink);
+    --bs-btn-color: var(--ink); --bs-btn-border-color: var(--field);
     --bs-btn-hover-bg: var(--ink); --bs-btn-hover-color: #fff; --bs-btn-hover-border-color: var(--ink);
     --bs-btn-active-bg: var(--ink); --bs-btn-active-color: #fff;
 }
+.btn-link { --bs-btn-color: var(--sea); --bs-btn-hover-color: var(--sea-deep); --bs-btn-active-color: var(--sea-deep); }
+.btn-link.p-0 { min-height: 24px; }
+
+.form-narrow { max-width: 440px; }
+.form-medium { max-width: 640px; }
+.form-label { font-weight: 500; margin-bottom: 4px; }
+.form-control, .form-select { border-color: var(--field); padding: 8px 12px; min-height: var(--control); }
+.form-control:focus, .form-select:focus { border-color: var(--sea); }
+.form-select { padding-right: 40px; }
+.form-control[type="file"]::file-selector-button { padding: 8px 12px; margin: -8px 12px -8px -12px; min-height: 42px; }
+.form-check-input { border-color: var(--field); }
+.form-check-input:checked { background-color: var(--sea); border-color: var(--sea); }
 
 /* Papan penunjuk arah */
 .signboard { background: var(--sign); }
 .signboard .navbar { --bs-navbar-padding-y: 0; min-height: 64px; }
-.signboard .navbar-brand { font-weight: 900; font-size: 1.25rem; color: var(--ink); }
-.signboard .nav-link { color: var(--ink); font-weight: 700; padding: 1.25rem .9rem; }
+.signboard .navbar.container { padding-inline: 12px; }
+.signboard .navbar-brand { font-weight: 600; font-size: 20px; color: var(--ink); padding-block: 0; }
+.signboard .nav-link { color: var(--ink); font-weight: 500; line-height: 24px; padding: 20px 12px; }
 .signboard .nav-link:hover { background: var(--sign-deep); }
 .signboard .nav-link.active { background: var(--ink); color: var(--sign); }
 .signboard .navbar-toggler { border-color: var(--ink); }
-.signboard .account { font-size: .95rem; line-height: 1.25; }
-.signboard .account a { color: var(--ink); font-weight: 700; }
+.signboard .btn { min-height: 36px; }
+.signboard .btn-outline-ink { --bs-btn-border-color: var(--ink); }
+.signboard .account { font-size: 14px; line-height: 20px; }
+.signboard .account a { color: var(--ink); font-weight: 500; }
+.signboard .quiet { color: var(--ink); font-weight: 500; text-decoration: none; padding: 8px 12px; }
+.signboard .quiet:hover { text-decoration: underline; }
 @media (max-width: 991.98px) {
-    .signboard .nav-link { padding-block: .75rem; }
-    .signboard .navbar-collapse { padding-bottom: 1rem; }
+    .signboard .nav-link { padding-block: 12px; }
+    .signboard .navbar-collapse { padding-bottom: 16px; }
 }
 
-.hero { background: var(--sign); padding-block: clamp(3rem, 9vw, 7rem); }
-.hero h1 { font-size: clamp(2.5rem, 7vw, 4.75rem); font-weight: 900; line-height: 1.02; letter-spacing: -.025em; max-width: 13ch; }
-.hero p { font-size: 1.2rem; max-width: 46ch; }
-.steps { counter-reset: step; list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 2rem; }
+/* Beranda */
+.hero { background: var(--sign); padding-block: 72px 80px; }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; align-items: center; }
+.hero h1 { font-size: 56px; line-height: 60px; letter-spacing: -.02em; margin-bottom: 20px; max-width: 12ch; }
+.hero-text > p { font-size: 20px; line-height: 28px; max-width: 34ch; margin-bottom: 32px; }
+.hero .btn-outline-ink { --bs-btn-border-color: var(--ink); }
+@media (max-width: 991.98px) {
+    .hero { padding-block: 48px; }
+    .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+    .hero h1 { font-size: 40px; line-height: 44px; }
+}
+.steps { counter-reset: step; list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(232px, 1fr)); gap: 32px; }
 .steps li { counter-increment: step; }
 .steps li::before {
-    content: counter(step); display: grid; place-items: center; width: 2.5rem; height: 2.5rem; padding-top: .2rem;
-    background: var(--ink); color: var(--sign); font-weight: 900; font-size: 1.35rem; margin-bottom: .75rem;
+    content: counter(step); display: grid; place-items: center; width: 40px; height: 40px; padding-top: 4px;
+    background: var(--ink); color: var(--sign); font-weight: 600; font-size: 20px; line-height: 1; margin-bottom: 12px;
 }
 
-.form-narrow { max-width: 440px; }
-.form-medium { max-width: 640px; }
-.form-label { font-weight: 700; margin-bottom: .3rem; }
-.form-control, .form-select { border-color: #8b989e; padding: .6rem .75rem; }
-
-.table { --bs-table-bg: transparent; }
-.table > thead th { font-weight: 700; border-bottom: 2px solid var(--ink); white-space: nowrap; }
-.table td { vertical-align: middle; padding-block: .7rem; }
-.table tbody tr:hover { background: var(--surface); }
-
-.state { font-weight: 700; }
-.state-off { color: #a3261c; }
-.state-on { color: #17663a; }
-
-.facts { display: grid; grid-template-columns: max-content 1fr; gap: .6rem 2rem; margin: 0; }
-.facts dt { font-weight: 400; color: var(--muted); }
-.facts dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
-.pagination { --bs-pagination-active-bg: var(--ink); --bs-pagination-active-border-color: var(--ink); --bs-pagination-color: var(--sea); }
-footer { border-top: 1px solid var(--line); padding-block: 1.25rem; color: var(--muted); font-size: .95rem; }
-.signboard .navbar.container { padding-inline: .75rem; }
-.table-responsive { position: relative; }
-.btn-link { --bs-btn-color: var(--sea); --bs-btn-hover-color: var(--sea-deep); --bs-btn-active-color: var(--sea-deep); }
-
-/* Penawaran di katalog: garis putus menyerupai sobekan boarding pass */
-.offer { display: flex; justify-content: space-between; gap: 2rem; border: 1px solid var(--line); border-left: 6px solid var(--sign); margin-bottom: 1rem; }
-.offer-main { padding: 1.25rem; flex: 1; min-width: 0; }
-.offer-side { width: 260px; flex-shrink: 0; padding: 1.25rem; border-left: 2px dashed var(--line); display: flex; flex-direction: column; }
-.price { font-size: 1.35rem; font-weight: 800; }
-.preserve { white-space: pre-line; }
-.nav-tabs { --bs-nav-link-color: var(--sea); --bs-nav-tabs-link-active-color: var(--ink); --bs-nav-link-hover-color: var(--sea-deep); }
-.nav-tabs .nav-link.active { font-weight: 700; }
+/*
+ * Tiket: satu-satunya bentuk khas di luar papan kuning.
+ * Garis sobekan dan dua lekuknya hanya dipakai pada produk dan isi booking.
+ */
+.offer, .pass { --notch: #fff; background: #fff; border: 1px solid var(--line); border-radius: var(--radius-card); overflow: hidden; }
+.offer { display: flex; margin-bottom: 16px; }
+.offer-main { padding: 20px; flex: 1; min-width: 0; }
+.offer-side { position: relative; width: 264px; flex-shrink: 0; padding: 20px; border-left: 2px dashed var(--line); display: flex; flex-direction: column; }
+.offer-side::before, .offer-side::after, .pass-tear::before, .pass-tear::after {
+    content: ""; position: absolute; width: 20px; height: 20px; border-radius: 50%; background: var(--notch); border: 1px solid var(--line);
+}
+.offer-side::before, .offer-side::after { left: -11px; }
+.offer-side::before { top: -11px; }
+.offer-side::after { bottom: -11px; }
+.price { font-size: 20px; line-height: 28px; font-weight: 600; }
 @media (max-width: 767.98px) {
-    .offer { flex-direction: column; gap: 0; }
+    .offer { flex-direction: column; }
     .offer-side { width: auto; border-left: 0; border-top: 2px dashed var(--line); }
+    .offer-side::before, .offer-side::after { top: -11px; bottom: auto; }
+    .offer-side::before { left: -11px; }
+    .offer-side::after { left: auto; right: -11px; }
 }
-.state-wait { color: #7a4b00; }
-.form-select { padding-right: 2.5rem; }
+
+/* Rute penerbangan */
+.route { display: grid; grid-template-columns: minmax(96px, auto) minmax(48px, 1fr) minmax(96px, auto); gap: 4px 12px; align-items: center; max-width: 560px; }
+.route-time { font-size: 28px; line-height: 32px; font-weight: 600; }
+.route-line { height: 2px; background: var(--ink); position: relative; }
+.route-line::before, .route-line::after { content: ""; position: absolute; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
+.route-line::after { right: 0; }
+.route-end { text-align: right; }
+.route-duration { text-align: center; color: var(--muted); font-size: 14px; }
+.route-city { font-weight: 500; }
+
+/* Boarding pass di beranda */
+.pass { --notch: var(--sign); border: 0; box-shadow: 0 8px 24px rgba(27, 35, 39, .12); }
+.pass-head { display: flex; justify-content: space-between; padding: 16px 24px; background: var(--ink); color: #fff; }
+.pass-head span:last-child { color: var(--sign); }
+.pass-body { padding: 24px; }
+.pass-tear { position: relative; border-top: 2px dashed var(--line); }
+.pass-tear::before, .pass-tear::after { top: -11px; border: 0; }
+.pass-tear::before { left: -10px; }
+.pass-tear::after { right: -10px; }
+.pass-row { display: flex; justify-content: space-between; gap: 16px; padding-block: 8px; }
+.pass-row span:last-child { white-space: nowrap; }
+.pass-total { font-weight: 600; font-size: 20px; padding-top: 16px; }
+
+.table { --bs-table-bg: transparent; --bs-table-color: var(--ink); }
+.table > thead th { font-weight: 500; color: var(--muted); font-size: 14px; border-bottom: 1px solid var(--ink); white-space: nowrap; }
+.table td { vertical-align: middle; padding-block: 12px; }
+.table tbody tr:hover { background: var(--surface); }
+.table-responsive { position: relative; }
+
+.state { font-weight: 500; }
+.state-off { color: var(--bad); }
+.state-on { color: var(--good); }
+.state-wait { color: var(--wait); }
+
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 8px 32px; margin: 0; }
+.facts dt { font-weight: 400; color: var(--muted); }
+.facts dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
 @media (max-width: 575.98px) {
     .facts { grid-template-columns: 1fr; gap: 0; }
-    .facts dd { margin-bottom: .75rem; }
+    .facts dd { margin-bottom: 12px; }
 }
+
+.preserve { white-space: pre-line; }
+.nav-tabs { --bs-nav-link-color: var(--sea); --bs-nav-tabs-link-active-color: var(--ink); --bs-nav-link-hover-color: var(--sea-deep); }
+.nav-tabs .nav-link.active { font-weight: 500; }
+.pagination { --bs-pagination-active-bg: var(--ink); --bs-pagination-active-border-color: var(--ink); --bs-pagination-color: var(--sea); }
+.alert { border-radius: var(--radius); }
+footer { border-top: 1px solid var(--line); padding-block: 20px; color: var(--muted); font-size: 14px; }

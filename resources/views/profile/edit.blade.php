@@ -26,7 +26,7 @@
             <form method="POST" action="{{ route('profile.password') }}">
                 @csrf @method('PUT')
                 <x-field name="current_password" label="Password saat ini" type="password" bag="password" autocomplete="current-password" required />
-                <x-field name="password" label="Password baru" type="password" bag="password" autocomplete="new-password" hint="Minimal 8 karakter, memuat huruf dan angka." required />
+                <x-field name="password" label="Password baru" type="password" bag="password" autocomplete="new-password" hint="Minimal 8 karakter, memuat huruf dan angka" required />
                 <x-field name="password_confirmation" label="Ulangi password baru" type="password" bag="password" autocomplete="new-password" required />
                 <button class="btn btn-primary">Ganti password</button>
             </form>

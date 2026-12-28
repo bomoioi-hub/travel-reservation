@@ -51,7 +51,7 @@ class CatalogTest extends TestCase
         // 22.00 UTC tanggal 9 adalah 05.00 WIB tanggal 10.
         Flight::factory()->create(['flight_number' => 'NA 777', 'departs_at' => '2027-01-09 22:00:00', 'arrives_at' => '2027-01-10 00:00:00']);
 
-        $this->get(route('catalog.flights', ['tanggal' => '2027-01-10']))->assertSee('NA 777')->assertSee('05.00 WIB');
+        $this->get(route('catalog.flights', ['tanggal' => '2027-01-10']))->assertSee('NA 777')->assertSeeInOrder(['05.00', '07.00', '10 Jan 2027, waktu WIB']);
         $this->get(route('catalog.flights', ['tanggal' => '2027-01-09']))->assertDontSee('NA 777');
     }
 

@@ -64,7 +64,7 @@
                     </div>
                 @else
                     <div class="d-flex gap-2">
-                        <a class="btn btn-outline-ink" href="{{ route('login') }}">Masuk</a>
+                        <a class="quiet" href="{{ route('login') }}">Masuk</a>
                         <a class="btn btn-dark" href="{{ route('register') }}">Daftar</a>
                     </div>
                 @endauth

@@ -1,6 +1,6 @@
 @php($isOperator = $user->roleName()->isOperator())
 <x-layout title="Dasbor">
-    <h1 class="mb-4">Halo, {{ $user->name }}</h1>
+    <h1 class="mb-4">Dasbor</h1>
     @if (blank($profile?->phone))
         <div class="alert alert-warning">
             Nomor telepon Anda belum diisi. <a class="alert-link" href="{{ route('profile.edit') }}">Lengkapi profil</a>
