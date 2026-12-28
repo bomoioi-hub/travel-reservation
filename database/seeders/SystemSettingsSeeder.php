@@ -7,19 +7,22 @@ use Illuminate\Database\Seeder;
 
 class SystemSettingsSeeder extends Seeder
 {
+    /**
+     * Hanya mengisi nilai awal; pengaturan yang sudah diubah Owner tidak ditimpa.
+     */
     public function run(): void
     {
-        SystemSetting::updateOrCreate(
+        SystemSetting::firstOrCreate(
             ['key' => 'booking.expiry_minutes'],
             ['value' => '60', 'group' => 'booking']
         );
 
-        SystemSetting::updateOrCreate(
+        SystemSetting::firstOrCreate(
             ['key' => 'app.timezone'],
             ['value' => 'Asia/Jakarta', 'group' => 'general']
         );
 
-        SystemSetting::updateOrCreate(
+        SystemSetting::firstOrCreate(
             ['key' => 'app.currency'],
             ['value' => 'IDR', 'group' => 'general']
         );
