@@ -1,28 +1,40 @@
 <?php
 
 use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\AssignedBookingController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\BookingController;
+use App\Http\Controllers\CartController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Manage\FlightController;
 use App\Http\Controllers\Manage\HotelController;
 use App\Http\Controllers\Manage\ProductController;
 use App\Http\Controllers\Manage\TourController;
+use App\Http\Controllers\PaymentProofController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Middleware\SyncDueBookings;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'home')->name('home');
 
-Route::controller(CatalogController::class)->name('catalog.')->group(function () {
+Route::controller(CatalogController::class)->name('catalog.')->middleware(SyncDueBookings::class)->group(function () {
     Route::get('/penerbangan', 'flights')->name('flights');
     Route::get('/hotel', 'hotels')->name('hotels');
     Route::get('/hotel/{hotel}', 'hotel')->whereNumber('hotel')->name('hotel');
     Route::get('/tur', 'tours')->name('tours');
     Route::get('/tur/{tour}', 'tour')->whereNumber('tour')->name('tour');
+});
+
+Route::controller(CartController::class)->prefix('keranjang')->name('cart.')->middleware(SyncDueBookings::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::post('/', 'store')->name('store');
+    Route::delete('/{key}', 'destroy')->name('destroy');
 });
 
 Route::middleware('guest')->group(function () {
@@ -39,11 +51,25 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::post('/keluar', [LoginController::class, 'destroy'])->name('logout');
-    Route::get('/dasbor', DashboardController::class)->name('dashboard');
+    Route::get('/dasbor', DashboardController::class)->middleware(SyncDueBookings::class)->name('dashboard');
 
     Route::get('/profil', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profil', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profil/password', [ProfileController::class, 'updatePassword'])->middleware('throttle:10,1')->name('profile.password');
+
+    // block() membuat klik ganda diproses bergantian, sehingga keranjang tidak dipesan dua kali.
+    Route::controller(BookingController::class)->prefix('booking')->name('bookings.')->middleware(['can:book', SyncDueBookings::class])->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->block(10, 10)->name('store');
+        Route::redirect('/checkout', '/keranjang')->name('checkout');
+        Route::get('/{code}', 'show')->name('show');
+        Route::post('/{code}/batal', 'cancel')->name('cancel');
+        Route::post('/{code}/bayar', 'pay')->middleware('throttle:10,1')->name('pay');
+        Route::post('/{code}/ajukan-pembatalan', 'requestCancellation')->name('request-cancellation');
+    });
+
+    Route::get('/bukti-bayar/{payment}', PaymentProofController::class)->name('payments.proof');
+    Route::get('/booking-ditugaskan', AssignedBookingController::class)->middleware(['can:bookings.view_assigned', SyncDueBookings::class])->name('bookings.assigned');
 
     Route::prefix('kelola')->name('manage.')->middleware('can:products.manage_own')->group(function () {
         Route::get('/', [ProductController::class, 'index'])->name('index');
@@ -80,6 +106,14 @@ Route::middleware('auth')->group(function () {
                 ->parameters(['pengguna' => 'user'])
                 ->names('users');
             Route::patch('/pengguna/{user}/status', [UserController::class, 'toggleStatus'])->name('users.status');
+        });
+
+        Route::controller(AdminBookingController::class)->middleware(['can:payments.validate', SyncDueBookings::class])->group(function () {
+            Route::get('/booking', 'index')->name('bookings.index');
+            Route::get('/booking/{booking}', 'show')->name('bookings.show');
+            Route::post('/pembayaran/{payment}/setujui', 'approvePayment')->name('payments.approve');
+            Route::post('/pembayaran/{payment}/tolak', 'rejectPayment')->name('payments.reject');
+            Route::post('/pembatalan/{cancellation}', 'decideCancellation')->name('cancellations.decide');
         });
 
         Route::middleware('can:settings.manage')->group(function () {

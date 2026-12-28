@@ -22,9 +22,18 @@
                         <x-nav-item route="catalog.flights" active="catalog.flights">Penerbangan</x-nav-item>
                         <x-nav-item route="catalog.hotels" active="catalog.hotel*">Hotel</x-nav-item>
                         <x-nav-item route="catalog.tours" active="catalog.tour*">Tur</x-nav-item>
+                        <x-nav-item route="cart.index" active="cart.*">Keranjang @if ($cartCount = app(App\Services\Cart::class)->count())({{ $cartCount }})@endif</x-nav-item>
                     @endif
                     @auth
                         <x-nav-item route="dashboard" active="dashboard">Dasbor</x-nav-item>
+                        @can('book')
+                            <x-nav-item route="bookings.index" active="bookings.*">Booking</x-nav-item>
+                        @endcan
+                        @can('payments.validate')
+                            <x-nav-item route="admin.bookings.index" active="admin.bookings.*">Booking</x-nav-item>
+                        @elsecan('bookings.view_assigned')
+                            <x-nav-item route="bookings.assigned" active="bookings.assigned">Booking</x-nav-item>
+                        @endcan
                         @can('products.manage_own')
                             <x-nav-item route="manage.index" active="manage.*">Produk</x-nav-item>
                         @endcan
@@ -64,6 +73,7 @@
         @if (session('status'))
             <div class="alert alert-success" role="status">{{ session('status') }}</div>
         @endif
+        @error('booking')<div class="alert alert-danger" role="alert">{{ $message }}</div>@enderror
         {{ $slot }}
     </main>
 

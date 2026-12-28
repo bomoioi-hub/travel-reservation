@@ -1,6 +1,18 @@
 <x-layout title="Dasbor">
     <h1 class="mb-4">Dasbor</h1>
-    <div class="row g-5">
+    @unless ($canSell)
+        <div class="alert alert-warning">Pemesanan masih ditutup karena rekening pembayaran belum diisi. <a class="alert-link" href="{{ route('admin.settings.edit') }}">Isi rekening</a></div>
+    @endunless
+    @if ($paymentCount || $cancellationCount)
+        <section class="mb-5">
+            <h2 class="mb-3">Perlu diputuskan</h2>
+            <div class="d-flex flex-wrap gap-3">
+                @if ($paymentCount)<a class="btn btn-dark" href="{{ route('admin.bookings.index', ['status' => 'WAITING_FOR_VALIDATION']) }}">{{ $paymentCount }} bukti bayar</a>@endif
+                @if ($cancellationCount)<a class="btn btn-dark" href="{{ route('admin.bookings.index', ['pembatalan' => 1]) }}">{{ $cancellationCount }} pengajuan pembatalan</a>@endif
+            </div>
+        </section>
+    @endif
+    <div class="row gx-lg-5 gy-5">
         <section class="col-lg-4">
             <h2 class="mb-3">Akun aktif</h2>
             <dl class="facts">

@@ -1,0 +1,2 @@
+@props(['mulai', 'selesai'])
+<x-tanggal :value="$mulai" />@if (Carbon\CarbonImmutable::parse($mulai)->toDateString() !== Carbon\CarbonImmutable::parse($selesai)->toDateString()) sampai <x-tanggal :value="$selesai" />@endif

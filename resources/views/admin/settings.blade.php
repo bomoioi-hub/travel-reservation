@@ -14,6 +14,11 @@
             </select>
             @error('timezone')<div class="invalid-feedback">{{ $message }}</div>@enderror
         </div>
+        <h2 class="mt-5">Rekening pembayaran</h2>
+        <p class="lead-text">Ditampilkan kepada customer setelah memesan. Pemesanan ditutup selama rekening belum diisi.</p>
+        <x-field name="bank_name" label="Nama bank" :value="$settings->get(App\Services\Settings::BANK_NAME)" maxlength="100" required />
+        <x-field name="account_number" label="Nomor rekening" :value="$settings->get(App\Services\Settings::ACCOUNT_NUMBER)" maxlength="50" inputmode="numeric" required />
+        <x-field name="account_holder" label="Atas nama" :value="$settings->get(App\Services\Settings::ACCOUNT_HOLDER)" maxlength="150" required />
         <button class="btn btn-primary">Simpan pengaturan</button>
     </form>
 </x-layout>

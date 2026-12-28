@@ -106,3 +106,5 @@ footer { border-top: 1px solid var(--line); padding-block: 1.25rem; color: var(-
     .offer { flex-direction: column; gap: 0; }
     .offer-side { width: auto; border-left: 0; border-top: 2px dashed var(--line); }
 }
+.state-wait { color: #7a4b00; }
+.form-select { padding-right: 2.5rem; }

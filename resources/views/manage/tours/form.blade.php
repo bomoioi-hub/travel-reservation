@@ -1,6 +1,6 @@
 <x-layout :title="$package->exists ? $package->name : 'Tambah paket tur'">
     <h1 class="mb-4">{{ $package->exists ? $package->name : 'Tambah paket tur' }}</h1>
-    <div class="row g-5">
+    <div class="row gx-lg-5 gy-5">
         <section class="col-lg-6">
             <form method="POST" action="{{ $package->exists ? route('manage.tours.update', $package) : route('manage.tours.store') }}">
                 @csrf

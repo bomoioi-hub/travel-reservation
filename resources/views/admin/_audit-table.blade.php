@@ -8,7 +8,7 @@
                 @foreach ($logs as $log)
                     <tr>
                         <td><x-waktu :value="$log->created_at" /></td>
-                        <td>{{ $log->user?->name ?? 'Tanpa login' }}</td>
+                        <td>{{ $log->user?->name ?? 'Sistem' }}</td>
                         <td>
                             {{ $log->description }}
                             @foreach ($log->changes ?? [] as $field => $change)

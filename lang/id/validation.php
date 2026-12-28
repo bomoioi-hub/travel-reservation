@@ -51,7 +51,15 @@ return [
     ],
     'regex' => 'Format :attribute tidak sesuai.',
     'required' => ':Attribute wajib diisi.',
+    'required_if' => ':Attribute wajib diisi.',
+    'size' => [
+        'array' => ':Attribute harus berisi :size nama.',
+        'file' => ':Attribute harus berukuran :size kilobyte.',
+        'numeric' => ':Attribute harus bernilai :size.',
+        'string' => ':Attribute harus terdiri dari :size karakter.',
+    ],
     'string' => ':Attribute harus berupa teks.',
+    'uploaded' => ':Attribute gagal diunggah. Pastikan ukurannya tidak lebih dari 4 MB.',
     'unique' => ':Attribute sudah digunakan.',
 
     'custom' => [
@@ -88,5 +96,15 @@ return [
         'duration_days' => 'lama perjalanan',
         'departs_on' => 'tanggal berangkat',
         'quota' => 'kuota',
+        'quantity' => 'jumlah',
+        'starts_on' => 'tanggal check-in',
+        'ends_on' => 'tanggal check-out',
+        'proof' => 'bukti bayar',
+        'reason' => 'alasan',
+        'review_note' => 'alasan penolakan',
+        'decision_note' => 'catatan',
+        'bank_name' => 'nama bank',
+        'account_number' => 'nomor rekening',
+        'account_holder' => 'nama pemilik rekening',
     ],
 ];

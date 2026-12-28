@@ -6,10 +6,17 @@
             Nomor telepon Anda belum diisi. <a class="alert-link" href="{{ route('profile.edit') }}">Lengkapi profil</a>
         </div>
     @endif
-    <div class="row g-5">
+    <div class="row gx-lg-5 gy-5">
         <section class="col-lg-7">
-            <h2>{{ $isOperator ? 'Booking yang ditugaskan' : 'Booking Anda' }}</h2>
-            <p class="lead-text">{{ $isOperator ? 'Belum ada booking yang ditugaskan kepada Anda.' : 'Anda belum memiliki booking.' }}</p>
+            @if ($isOperator)
+                <h2>Booking yang ditugaskan</h2>
+                <p class="lead-text">{{ $assignedCount ? $assignedCount.' pesanan terkonfirmasi untuk produk Anda.' : 'Belum ada pesanan terkonfirmasi untuk produk Anda.' }}</p>
+                <a class="btn btn-primary" href="{{ route('bookings.assigned') }}">Lihat booking</a>
+                <a class="btn btn-link" href="{{ route('manage.index') }}">Kelola produk</a>
+            @else
+                <h2 class="mb-3">Booking terbaru</h2>
+                @include('bookings._table')
+            @endif
         </section>
         <section class="col-lg-5">
             <h2 class="mb-3">Profil</h2>

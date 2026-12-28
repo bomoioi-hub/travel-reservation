@@ -1,6 +1,6 @@
 <x-layout :title="$hotel->exists ? $hotel->name : 'Tambah hotel'">
     <h1 class="mb-4">{{ $hotel->exists ? $hotel->name : 'Tambah hotel' }}</h1>
-    <div class="row g-5">
+    <div class="row gx-lg-5 gy-5">
         <section class="col-lg-6">
             <form method="POST" action="{{ $hotel->exists ? route('manage.hotels.update', $hotel) : route('manage.hotels.store') }}">
                 @csrf

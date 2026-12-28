@@ -149,7 +149,9 @@ class AdminTest extends TestCase
 
         $this->put(route('admin.settings.update'), ['booking_expiry_minutes' => 0, 'timezone' => 'Mars/Base'])
             ->assertSessionHasErrors(['booking_expiry_minutes', 'timezone']);
-        $this->put(route('admin.settings.update'), ['booking_expiry_minutes' => 90, 'timezone' => 'Asia/Makassar'])
+        $this->put(route('admin.settings.update'), [
+            'booking_expiry_minutes' => 90, 'timezone' => 'Asia/Makassar', 'bank_name' => 'Bank A', 'account_number' => '123-456', 'account_holder' => 'PT Travel',
+        ])
             ->assertSessionHasNoErrors();
 
         $settings = new Settings;

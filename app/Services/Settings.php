@@ -14,6 +14,12 @@ class Settings
 
     public const TIMEZONE = 'app.timezone';
 
+    public const BANK_NAME = 'payment.bank_name';
+
+    public const ACCOUNT_NUMBER = 'payment.account_number';
+
+    public const ACCOUNT_HOLDER = 'payment.account_holder';
+
     public const TIMEZONES = [
         'Asia/Jakarta' => 'WIB',
         'Asia/Makassar' => 'WITA',
@@ -66,6 +72,14 @@ class Settings
     public function bookingExpiryMinutes(): int
     {
         return (int) $this->get(self::BOOKING_EXPIRY, '60');
+    }
+
+    /**
+     * Tanpa rekening tujuan, customer tidak dapat membayar sehingga pemesanan ditutup.
+     */
+    public function hasBankAccount(): bool
+    {
+        return filled($this->get(self::BANK_NAME)) && filled($this->get(self::ACCOUNT_NUMBER)) && filled($this->get(self::ACCOUNT_HOLDER));
     }
 
     public function timezone(): string

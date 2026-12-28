@@ -1,7 +1,7 @@
 @php($role = $user->roleName())
 <x-layout title="Profil">
     <h1 class="mb-4">Profil</h1>
-    <div class="row g-5">
+    <div class="row gx-lg-5 gy-5">
         <section class="col-lg-6">
             <h2 class="mb-3">Data diri</h2>
             <form method="POST" action="{{ route('profile.update') }}">
