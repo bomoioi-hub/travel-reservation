@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\BookingEvent;
 use App\Enums\BookingStatus;
 use App\Enums\ReviewStatus;
 use App\Exceptions\BookingException;
@@ -23,7 +24,7 @@ class BookingService
 
     private const SYNC_LIMIT = 100;
 
-    public function __construct(private Settings $settings, private AuditLogger $audit) {}
+    public function __construct(private Settings $settings, private AuditLogger $audit, private BookingNotifier $notifier) {}
 
     /**
      * @param  array<string, array{type: string, id: int, quantity: int, starts_on: ?string, ends_on: ?string}>  $lines
@@ -86,6 +87,7 @@ class BookingService
             }
 
             $this->audit->record('booking.created', "Membuat booking {$booking->code}", $booking);
+            $this->notifier->toCustomer($booking, BookingEvent::Created);
 
             return $booking;
         }, self::ATTEMPTS);
@@ -113,6 +115,7 @@ class BookingService
             $booking->payments()->create(['amount' => $booking->total, 'proof_path' => $proofPath, 'status' => ReviewStatus::Pending]);
             $booking->update(['status' => BookingStatus::WaitingForValidation, 'expires_at' => null]);
             $this->audit->record('payment.submitted', "Mengunggah bukti bayar booking {$booking->code}", $booking);
+            $this->notifier->toOwners($booking, BookingEvent::PaymentSubmitted);
         });
     }
 
@@ -121,6 +124,8 @@ class BookingService
         $this->reviewPayment($payment, $reviewer, ReviewStatus::Approved, null, function (Booking $booking): void {
             $booking->update(['status' => BookingStatus::Confirmed]);
             $this->audit->record('payment.approved', "Menyetujui pembayaran booking {$booking->code}", $booking);
+            $this->notifier->toCustomer($booking, BookingEvent::Confirmed);
+            $this->notifier->toOperators($booking, BookingEvent::Confirmed);
         });
     }
 
@@ -129,9 +134,10 @@ class BookingService
      */
     public function rejectPayment(Payment $payment, User $reviewer, string $note): void
     {
-        $this->reviewPayment($payment, $reviewer, ReviewStatus::Rejected, $note, function (Booking $booking): void {
+        $this->reviewPayment($payment, $reviewer, ReviewStatus::Rejected, $note, function (Booking $booking) use ($note): void {
             $booking->update(['status' => BookingStatus::WaitingForPayment, 'expires_at' => $this->newDeadline()]);
             $this->audit->record('payment.rejected', "Menolak pembayaran booking {$booking->code}", $booking);
+            $this->notifier->toCustomer($booking, BookingEvent::PaymentRejected, $note);
         });
     }
 
@@ -144,6 +150,7 @@ class BookingService
 
             $booking->cancellationRequests()->create(['reason' => $reason, 'status' => ReviewStatus::Pending]);
             $this->audit->record('cancellation.requested', "Mengajukan pembatalan booking {$booking->code}", $booking);
+            $this->notifier->toOwners($booking, BookingEvent::CancellationRequested);
         });
     }
 
@@ -164,8 +171,15 @@ class BookingService
             ]);
 
             if ($approved) {
+                // Operator baru diberi tahu saat booking terkonfirmasi, jadi pembatalan sebelumnya tidak perlu dikabarkan.
+                if ($booking->status === BookingStatus::Confirmed) {
+                    $this->notifier->toOperators($booking, BookingEvent::Cancelled);
+                }
+
                 $this->close($booking, BookingStatus::Cancelled);
             }
+
+            $this->notifier->toCustomer($booking, $approved ? BookingEvent::Cancelled : BookingEvent::CancellationRejected, $note);
 
             $this->audit->record(
                 $approved ? 'cancellation.approved' : 'cancellation.rejected',
@@ -191,6 +205,7 @@ class BookingService
                 if ($booking->status === BookingStatus::WaitingForPayment && $booking->expires_at->isPast()) {
                     $this->close($booking, BookingStatus::Expired);
                     $this->audit->record('booking.expired', "Booking {$booking->code} kedaluwarsa", $booking, bySystem: true);
+                    $this->notifier->toCustomer($booking, BookingEvent::Expired);
                     $changed++;
                 }
             });

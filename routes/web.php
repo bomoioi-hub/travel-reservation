@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BookingController as AdminBookingController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AssignedBookingController;
@@ -119,6 +120,11 @@ Route::middleware('auth')->group(function () {
         Route::middleware('can:settings.manage')->group(function () {
             Route::get('/pengaturan', [SettingController::class, 'edit'])->name('settings.edit');
             Route::put('/pengaturan', [SettingController::class, 'update'])->name('settings.update');
+        });
+
+        Route::controller(ReportController::class)->prefix('laporan')->name('reports.')->middleware('can:reports.view')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/unduh', 'export')->name('export');
         });
 
         Route::get('/jejak-audit', AuditLogController::class)->middleware('can:reports.view')->name('audit.index');

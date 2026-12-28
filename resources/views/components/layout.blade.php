@@ -37,6 +37,9 @@
                         @can('products.manage_own')
                             <x-nav-item route="manage.index" active="manage.*">Produk</x-nav-item>
                         @endcan
+                        @can('reports.view')
+                            <x-nav-item route="admin.reports.index" active="admin.reports.*">Laporan</x-nav-item>
+                        @endcan
                         @can('users.manage')
                             <x-nav-item route="admin.users.index" active="admin.users.*">Pengguna</x-nav-item>
                         @endcan

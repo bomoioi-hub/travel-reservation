@@ -1,2 +1,2 @@
 @props(['value'])
-<span class="text-nowrap">Rp{{ number_format($value, 0, ',', '.') }}</span>
+<span class="text-nowrap">{{ $value < 0 ? '-' : '' }}Rp{{ number_format(abs($value), 0, ',', '.') }}</span>

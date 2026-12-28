@@ -97,6 +97,8 @@ return [
         'departs_on' => 'tanggal berangkat',
         'quota' => 'kuota',
         'quantity' => 'jumlah',
+        'dari' => 'tanggal awal',
+        'sampai' => 'tanggal akhir',
         'starts_on' => 'tanggal check-in',
         'ends_on' => 'tanggal check-out',
         'proof' => 'bukti bayar',
