@@ -16,6 +16,7 @@ class RbacSeeder extends Seeder
             'payments.validate' => 'Validasi pembayaran',
             'settings.manage' => 'Pengaturan sistem',
             'reports.view' => 'Lihat laporan keuangan dan audit',
+            'products.manage_own' => 'Kelola produk milik sendiri',
             'bookings.view_own' => 'Lihat booking milik sendiri',
             'bookings.view_assigned' => 'Lihat booking yang di-assign',
         ];
@@ -26,9 +27,9 @@ class RbacSeeder extends Seeder
 
         $matrix = [
             'owner' => ['Owner', array_keys($permissions)],
-            'flight_operator' => ['Operator Penerbangan', ['bookings.view_assigned']],
-            'hotel_operator' => ['Operator Hotel', ['bookings.view_assigned']],
-            'tour_operator' => ['Operator Tur', ['bookings.view_assigned']],
+            'flight_operator' => ['Operator Penerbangan', ['bookings.view_assigned', 'products.manage_own']],
+            'hotel_operator' => ['Operator Hotel', ['bookings.view_assigned', 'products.manage_own']],
+            'tour_operator' => ['Operator Tur', ['bookings.view_assigned', 'products.manage_own']],
             'customer' => ['Customer', ['bookings.view_own']],
         ];
 

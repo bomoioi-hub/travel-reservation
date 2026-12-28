@@ -74,6 +74,14 @@ class Settings
     }
 
     /**
+     * Tanggal hari ini (Y-m-d) menurut zona waktu sistem.
+     */
+    public function today(): string
+    {
+        return now($this->timezone())->toDateString();
+    }
+
+    /**
      * Waktu disimpan dalam UTC dan hanya diubah ke zona setempat saat ditampilkan.
      */
     public function formatDateTime(?CarbonInterface $value): string

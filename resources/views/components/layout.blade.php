@@ -18,8 +18,16 @@
             </button>
             <div class="collapse navbar-collapse" id="menu">
                 <ul class="navbar-nav me-auto">
+                    @if (auth()->guest() || auth()->user()->roleName() === App\Enums\RoleName::Customer)
+                        <x-nav-item route="catalog.flights" active="catalog.flights">Penerbangan</x-nav-item>
+                        <x-nav-item route="catalog.hotels" active="catalog.hotel*">Hotel</x-nav-item>
+                        <x-nav-item route="catalog.tours" active="catalog.tour*">Tur</x-nav-item>
+                    @endif
                     @auth
                         <x-nav-item route="dashboard" active="dashboard">Dasbor</x-nav-item>
+                        @can('products.manage_own')
+                            <x-nav-item route="manage.index" active="manage.*">Produk</x-nav-item>
+                        @endcan
                         @can('users.manage')
                             <x-nav-item route="admin.users.index" active="admin.users.*">Pengguna</x-nav-item>
                         @endcan

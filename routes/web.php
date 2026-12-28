@@ -6,11 +6,24 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Manage\FlightController;
+use App\Http\Controllers\Manage\HotelController;
+use App\Http\Controllers\Manage\ProductController;
+use App\Http\Controllers\Manage\TourController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'home')->name('home');
+
+Route::controller(CatalogController::class)->name('catalog.')->group(function () {
+    Route::get('/penerbangan', 'flights')->name('flights');
+    Route::get('/hotel', 'hotels')->name('hotels');
+    Route::get('/hotel/{hotel}', 'hotel')->whereNumber('hotel')->name('hotel');
+    Route::get('/tur', 'tours')->name('tours');
+    Route::get('/tur/{tour}', 'tour')->whereNumber('tour')->name('tour');
+});
 
 Route::middleware('guest')->group(function () {
     Route::get('/masuk', [LoginController::class, 'create'])->name('login');
@@ -31,6 +44,34 @@ Route::middleware('auth')->group(function () {
     Route::get('/profil', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profil', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profil/password', [ProfileController::class, 'updatePassword'])->middleware('throttle:10,1')->name('profile.password');
+
+    Route::prefix('kelola')->name('manage.')->middleware('can:products.manage_own')->group(function () {
+        Route::get('/', [ProductController::class, 'index'])->name('index');
+
+        foreach (['flights' => ['penerbangan', 'flight', FlightController::class], 'hotels' => ['hotel', 'hotel', HotelController::class], 'tours' => ['tur', 'tour', TourController::class]] as $product => [$path, $parameter, $controller]) {
+            Route::controller($controller)->prefix($path)->name("{$product}.")->middleware("can:{$product}.manage")->whereNumber([$parameter, 'room', 'departure'])->group(function () use ($parameter, $product) {
+                Route::get('/', 'list')->name('index');
+                Route::get('/tambah', 'create')->name('create');
+                Route::post('/', 'store')->name('store');
+                Route::get("/{{$parameter}}", 'edit')->name('edit');
+                Route::put("/{{$parameter}}", 'update')->name('update');
+
+                if ($product === 'hotels') {
+                    Route::get('/{hotel}/kamar/tambah', 'createRoom')->name('rooms.create');
+                    Route::post('/{hotel}/kamar', 'storeRoom')->name('rooms.store');
+                    Route::get('/{hotel}/kamar/{room}', 'editRoom')->name('rooms.edit');
+                    Route::put('/{hotel}/kamar/{room}', 'updateRoom')->name('rooms.update');
+                }
+
+                if ($product === 'tours') {
+                    Route::get('/{tour}/keberangkatan/tambah', 'createDeparture')->name('departures.create');
+                    Route::post('/{tour}/keberangkatan', 'storeDeparture')->name('departures.store');
+                    Route::get('/{tour}/keberangkatan/{departure}', 'editDeparture')->name('departures.edit');
+                    Route::put('/{tour}/keberangkatan/{departure}', 'updateDeparture')->name('departures.update');
+                }
+            });
+        }
+    });
 
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::middleware('can:users.manage')->group(function () {

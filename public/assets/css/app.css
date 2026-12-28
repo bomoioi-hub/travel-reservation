@@ -93,3 +93,16 @@ footer { border-top: 1px solid var(--line); padding-block: 1.25rem; color: var(-
 .signboard .navbar.container { padding-inline: .75rem; }
 .table-responsive { position: relative; }
 .btn-link { --bs-btn-color: var(--sea); --bs-btn-hover-color: var(--sea-deep); --bs-btn-active-color: var(--sea-deep); }
+
+/* Penawaran di katalog: garis putus menyerupai sobekan boarding pass */
+.offer { display: flex; justify-content: space-between; gap: 2rem; border: 1px solid var(--line); border-left: 6px solid var(--sign); margin-bottom: 1rem; }
+.offer-main { padding: 1.25rem; flex: 1; min-width: 0; }
+.offer-side { width: 260px; flex-shrink: 0; padding: 1.25rem; border-left: 2px dashed var(--line); display: flex; flex-direction: column; }
+.price { font-size: 1.35rem; font-weight: 800; }
+.preserve { white-space: pre-line; }
+.nav-tabs { --bs-nav-link-color: var(--sea); --bs-nav-tabs-link-active-color: var(--ink); --bs-nav-link-hover-color: var(--sea-deep); }
+.nav-tabs .nav-link.active { font-weight: 700; }
+@media (max-width: 767.98px) {
+    .offer { flex-direction: column; gap: 0; }
+    .offer-side { width: auto; border-left: 0; border-top: 2px dashed var(--line); }
+}
