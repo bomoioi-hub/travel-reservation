@@ -14,12 +14,13 @@
                         <td>{{ $item->booking->customer->name }}<br><span class="text-secondary">{{ $item->booking->customer->customerProfile?->phone ?? '-' }}</span></td>
                         <td>
                             <x-status :value="$item->isCancelled() ? App\Enums\BookingStatus::Cancelled : $item->booking->status" />
+                            @if ($item->isWithdrawn() && $item->booking->status === App\Enums\BookingStatus::WaitingForValidation)<br><span class="text-secondary">Diajukan batal setelah pembayaran divalidasi</span>@endif
                             @if ($request = $item->cancellationRequests->first())
                                 @if ($request->status === App\Enums\ReviewStatus::Pending)<br><span class="text-secondary">Pembatalan diperiksa Owner</span>
                                 @elseif ($request->status === App\Enums\ReviewStatus::Rejected)<br><span class="text-secondary">Pembatalan ditolak: {{ $request->decision_note }}</span>@endif
                             @endif
                         </td>
-                        <td class="text-end">@if ($item->canOperatorCancel())<a class="btn btn-sm btn-outline-ink" href="{{ route('bookings.assigned.cancel', $item) }}" aria-label="Ajukan pembatalan {{ $item->booking->code }}">Ajukan batal</a>@endif</td>
+                        <td class="text-end">@if ($item->canOperatorCancel() || $item->canWithdrawProduct())<a class="btn btn-sm btn-outline-ink" href="{{ route('bookings.assigned.cancel', $item) }}" aria-label="Ajukan pembatalan {{ $item->booking->code }}">Ajukan batal</a>@endif</td>
                     </tr>
                 @endforeach
             </tbody>

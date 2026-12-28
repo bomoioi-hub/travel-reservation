@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 class BookingItem extends Model
 {
     protected $fillable = [
-        'operator_id', 'bookable_type', 'bookable_id', 'description', 'starts_on', 'ends_on', 'quantity', 'unit_price', 'subtotal', 'cancellation_request_id',
+        'operator_id', 'bookable_type', 'bookable_id', 'description', 'starts_on', 'ends_on', 'quantity', 'unit_price', 'subtotal', 'cancellation_request_id', 'withdrawal_reason',
     ];
 
     protected function casts(): array
@@ -59,6 +59,27 @@ class BookingItem extends Model
     public function isCancelled(): bool
     {
         return $this->cancellation_request_id !== null;
+    }
+
+    /**
+     * Operator sudah membatalkan produknya, tetapi pembayaran booking ini belum diperiksa.
+     */
+    public function isWithdrawn(): bool
+    {
+        return $this->withdrawal_reason !== null && ! $this->isCancelled();
+    }
+
+    /**
+     * Penerbangan dan keberangkatan tur dapat dibatalkan seluruhnya, juga dari pesanan yang masih divalidasi.
+     */
+    public function canWithdrawProduct(): bool
+    {
+        return $this->bookable_type !== 'room_type'
+            && ($this->canOperatorCancel() || (
+                ! $this->isCancelled() && ! $this->isWithdrawn()
+                && $this->booking->status === BookingStatus::WaitingForValidation
+                && $this->starts_on->toDateString() >= app(Settings::class)->today()
+            ));
     }
 
     /**

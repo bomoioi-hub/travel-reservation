@@ -18,4 +18,5 @@ enum BookingEvent
     case OperatorCancellationRequested;
     case ItemCancellationRejected;
     case ItemCancelled;
+    case ProductWithdrawn;
 }

@@ -1,58 +1,127 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Travel Reservation
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Sistem reservasi berbasis web untuk tiket pesawat, kamar hotel, dan paket tur lokal. Customer memesan beberapa produk dalam satu booking dan membayar lewat transfer, operator mengelola produknya sendiri, dan Owner memeriksa pembayaran serta memutuskan pembatalan.
 
-## About Laravel
+Aplikasi ini dibangun dengan Laravel 13, Bootstrap 5, dan MariaDB. Bootstrap dan hurufnya disimpan di dalam proyek, sehingga Node.js tidak diperlukan untuk menjalankannya.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+![Beranda](docs/screenshots/beranda.png)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Tampilan
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Semua data pada gambar berikut adalah data contoh.
 
-## Learning Laravel
+| Mencari penerbangan | Memilih kamar hotel |
+| --- | --- |
+| ![Pencarian penerbangan](docs/screenshots/penerbangan.png) | ![Pilihan kamar hotel](docs/screenshots/hotel.png) |
+| **Keranjang berisi beberapa produk** | **Pembayaran dan batas waktunya** |
+| ![Keranjang](docs/screenshots/keranjang.png) | ![Halaman pembayaran](docs/screenshots/pembayaran.png) |
+| **Dasbor Owner** | **Memeriksa bukti bayar** |
+| ![Dasbor Owner](docs/screenshots/dasbor-owner.png) | ![Validasi pembayaran](docs/screenshots/validasi-pembayaran.png) |
+| **Laporan keuangan** | **Mengelola produk** |
+| ![Laporan keuangan](docs/screenshots/laporan-keuangan.png) | ![Pengelolaan produk](docs/screenshots/kelola-produk.png) |
+| **Pembatalan dari operator** | **Tampilan ponsel** |
+| ![Pengajuan pembatalan operator](docs/screenshots/pembatalan-operator.png) | <img src="docs/screenshots/ponsel.png" alt="Tampilan ponsel" width="260"> |
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Peran pengguna
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Setiap akun hanya memiliki satu peran. Pendaftaran mandiri selalu menghasilkan Customer; akun operator dibuat oleh Owner.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+| Peran | Yang dapat dilakukan |
+| --- | --- |
+| Owner | Memeriksa pembayaran, memutuskan pembatalan, mengelola semua produk dan pengguna, mengubah pengaturan, serta membaca laporan keuangan dan jejak audit |
+| Operator Penerbangan, Hotel, atau Tur | Mengelola produk sendiri sesuai jenisnya, melihat pesanan yang ditugaskan, dan mengajukan pembatalan |
+| Customer | Mencari produk, memesan, mengunggah bukti bayar, dan membatalkan atau mengajukan pembatalan |
 
-## Agentic Development
+## Alur booking
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```mermaid
+stateDiagram-v2
+    state "Menunggu pembayaran" as bayar
+    state "Menunggu validasi" as validasi
+    state "Terkonfirmasi" as konfirmasi
+    state "Selesai" as selesai
+    state "Kedaluwarsa" as kedaluwarsa
+    state "Dibatalkan" as batal
+    [*] --> bayar
+    bayar --> validasi: bukti bayar diunggah
+    bayar --> kedaluwarsa: lewat batas waktu
+    bayar --> batal: customer membatalkan
+    validasi --> bayar: bukti ditolak
+    validasi --> konfirmasi: bukti disetujui
+    validasi --> batal: Owner menyetujui pembatalan
+    konfirmasi --> batal: Owner menyetujui pembatalan
+    konfirmasi --> selesai: perjalanan lewat
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Stok ditahan sejak booking dibuat dan dikembalikan ketika booking kedaluwarsa atau dibatalkan. Batas waktu pembayaran bawaannya 60 menit dan dapat diubah di halaman Pengaturan; hitungannya berhenti begitu bukti bayar diunggah. Bila bukti ditolak, customer mendapat batas waktu baru.
 
-## Contributing
+Pembatalan dari operator hanya mengenai produk miliknya, sedangkan produk lain dalam booking yang sama tetap berlaku. Bila operator membatalkan seluruh penerbangan atau keberangkatan tur, penjualannya dihentikan, pesanan terkonfirmasi diajukan ke Owner, pesanan yang menunggu validasi ditandai, dan booking yang belum dibayar dibatalkan seluruhnya.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Instalasi di XAMPP
 
-## Code of Conduct
+Aplikasi memerlukan PHP 8.4.1 atau yang lebih baru dalam seri 8.4, Composer, dan MariaDB. Jalankan Apache dan MySQL dari XAMPP Control Panel, lalu buat basis data kosong bernama `travel_reservation` lewat phpMyAdmin. Setelah itu jalankan perintah berikut di terminal.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+git clone https://github.com/bomoioi-hub/travel-reservation.git
+cd travel-reservation
+composer install
+copy .env.example .env
+php artisan key:generate
+php artisan migrate --seed
+php artisan serve
+```
 
-## Security Vulnerabilities
+Di Linux atau macOS, ganti `copy` dengan `cp`. Aplikasi terbuka di `http://localhost:8000`.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Password akun Owner dibuat acak dan hanya ditampilkan sekali oleh `migrate --seed`, jadi catat saat itu juga. Untuk menentukannya sendiri, isi `OWNER_EMAIL` dan `OWNER_PASSWORD` di `.env` sebelum menjalankan perintah tersebut.
 
-## License
+Selama `APP_ENV=local`, seeder juga membuat produk contoh dan akun demo di bawah ini. Semuanya memakai password `password`.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+| Email | Peran |
+| --- | --- |
+| `customer@example.com` | Customer |
+| `penerbangan@example.com` | Operator Penerbangan |
+| `hotel@example.com` | Operator Hotel |
+| `tur@example.com` | Operator Tur |
+
+Pada pemasangan tanpa data contoh, pemesanan tetap tertutup sampai Owner mengisi rekening pembayaran di halaman Pengaturan.
+
+## Memperbarui
+
+```bash
+git pull
+composer install
+php artisan migrate --seed
+```
+
+Seeder aman dijalankan ulang. Pengaturan, akun, dan produk yang sudah ada tidak ditimpa.
+
+## Email
+
+Bawaannya email hanya ditulis ke `storage/logs/laravel.log`. Untuk mengirim sungguhan, ubah `MAIL_MAILER` menjadi `smtp` di `.env`, lalu isi `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, dan `MAIL_FROM_ADDRESS`. Isi `APP_URL` dengan alamat situs yang sebenarnya, karena alamat itu dipakai pada tautan email dari penjadwal.
+
+Gangguan server email tidak menggagalkan booking; galatnya dicatat di log.
+
+## Pemasangan di server
+
+Gunakan `APP_ENV=production` dan `APP_DEBUG=false`, dan arahkan akar situs ke folder `public`. Pastikan akun demo tidak ikut terpasang. Bila aplikasi berada di belakang reverse proxy, isi `TRUSTED_PROXIES` dengan alamat proxy tersebut.
+
+Jalankan penjadwal Laravel setiap menit agar booking yang lewat batas ditutup tepat waktu:
+
+```cron
+* * * * * cd /lokasi/travel-reservation && php artisan schedule:run >> /dev/null 2>&1
+```
+
+Tanpa penjadwal, booking tersebut baru ditutup ketika halaman katalog, keranjang, dasbor, atau booking dibuka.
+
+## Pengujian
+
+```bash
+php artisan test
+```
+
+Pengujian memakai SQLite di memori, sehingga data di MariaDB tidak tersentuh. Ekstensi `pdo_sqlite` perlu aktif di `php.ini`.
+
+## Batasan
+
+Aplikasi ini tidak terhubung ke maskapai atau GDS. Data penerbangan dimasukkan oleh operator, dan konfirmasi booking bukan tiket resmi maskapai. Pengembalian dana dilakukan di luar aplikasi, sehingga laporan keuangan mencatat nilai produk yang dibatalkan, bukan jumlah dana yang sudah dikembalikan.

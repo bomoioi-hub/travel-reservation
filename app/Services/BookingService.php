@@ -128,6 +128,11 @@ class BookingService
             $this->audit->record('payment.approved', "Menyetujui pembayaran booking {$booking->code}", $booking);
             $this->notifier->toCustomer($booking, BookingEvent::Confirmed);
             $this->notifier->toOperators($booking, BookingEvent::Confirmed);
+
+            // Produk yang sudah dibatalkan operator langsung menjadi pengajuan agar dananya tidak terlewat.
+            foreach ($booking->items()->active()->whereNotNull('withdrawal_reason')->get() as $item) {
+                $this->createItemRequest($booking, $item, $item->operator_id, $item->withdrawal_reason);
+            }
         });
     }
 
@@ -137,6 +142,16 @@ class BookingService
     public function rejectPayment(Payment $payment, User $reviewer, string $note): void
     {
         $this->reviewPayment($payment, $reviewer, ReviewStatus::Rejected, $note, function (Booking $booking) use ($note): void {
+            $withdrawn = $booking->items()->active()->whereNotNull('withdrawal_reason')->first();
+
+            // Jangan meminta customer membayar ulang produk yang sudah dibatalkan operator.
+            if ($withdrawn) {
+                $this->audit->record('payment.rejected', "Menolak pembayaran booking {$booking->code}", $booking);
+                $this->closeWithdrawn($booking, $withdrawn);
+
+                return;
+            }
+
             $booking->update(['status' => BookingStatus::WaitingForPayment, 'expires_at' => $this->newDeadline()]);
             $this->audit->record('payment.rejected', "Menolak pembayaran booking {$booking->code}", $booking);
             $this->notifier->toCustomer($booking, BookingEvent::PaymentRejected, $note);
@@ -157,51 +172,74 @@ class BookingService
     }
 
     /**
-     * Operator mengajukan pembatalan bagian miliknya. Dengan $wholeProduct, semua pesanan terkonfirmasi
-     * untuk penerbangan atau keberangkatan yang sama ikut diajukan dan penjualannya dihentikan.
-     *
-     * @return int jumlah pesanan yang diajukan
+     * Operator mengajukan pembatalan satu pesanan miliknya.
      */
-    public function requestItemCancellation(BookingItem $item, User $operator, string $reason, bool $wholeProduct = false): int
+    public function requestItemCancellation(BookingItem $item, User $operator, string $reason): void
     {
-        if (! $wholeProduct || $item->bookable_type === 'room_type') {
-            $this->requestOneItem($item, $operator, $reason);
-            $this->notifier->toOwners($item->booking, BookingEvent::OperatorCancellationRequested);
+        $this->locked($item->booking, function (Booking $booking) use ($item, $operator, $reason): void {
+            $item = $booking->items()->findOrFail($item->id);
 
-            return 1;
+            if (! $item->canOperatorCancel()) {
+                throw new BookingException('Pesanan ini tidak dapat diajukan untuk dibatalkan, atau pengajuannya sedang diperiksa.');
+            }
+
+            $this->createItemRequest($booking, $item, $operator->id, $reason);
+            $this->notifier->toOwners($booking, BookingEvent::OperatorCancellationRequested);
+        });
+    }
+
+    /**
+     * Operator membatalkan seluruh penerbangan atau keberangkatan tur. Pesanan terkonfirmasi diajukan ke Owner,
+     * yang menunggu validasi ditandai, dan yang belum dibayar langsung dibatalkan.
+     *
+     * @return array{requested: int, flagged: int, closed: int}
+     */
+    public function withdrawProduct(BookingItem $item, User $operator, string $reason): array
+    {
+        if (! $item->canWithdrawProduct()) {
+            throw new BookingException('Produk ini tidak dapat dibatalkan dari pesanan tersebut, atau pengajuannya sedang diperiksa.');
         }
 
         // Penjualan dihentikan lebih dahulu agar tidak ada pesanan baru yang masuk di tengah proses.
         $item->bookable->update(['is_active' => false]);
         $this->audit->record('product.updated', "Menghentikan penjualan {$item->description}", $item->bookable);
-        $requested = 0;
+        $counts = ['requested' => 0, 'flagged' => 0, 'closed' => 0];
 
-        foreach ($this->confirmedItemsLike($item) as $sibling) {
-            if ($sibling->canOperatorCancel()) {
-                $this->requestOneItem($sibling, $operator, $reason);
-                $requested++;
-            }
-        }
+        foreach ($this->openItemsLike($item) as $sibling) {
+            $this->locked($sibling->booking, function (Booking $booking) use ($sibling, $operator, $reason, &$counts): void {
+                $sibling = $booking->items()->findOrFail($sibling->id);
 
-        if ($requested === 0) {
-            throw new BookingException('Tidak ada pesanan yang dapat diajukan untuk dibatalkan.');
+                if ($booking->status === BookingStatus::WaitingForPayment) {
+                    $this->closeWithdrawn($booking, $sibling);
+                    $counts['closed']++;
+                } elseif ($booking->status === BookingStatus::WaitingForValidation) {
+                    $sibling->update(['withdrawal_reason' => $reason]);
+                    $counts['flagged']++;
+                } elseif ($sibling->canOperatorCancel()) {
+                    $this->createItemRequest($booking, $sibling, $operator->id, $reason);
+                    $counts['requested']++;
+                }
+            });
         }
 
         // Owner cukup menerima satu email untuk seluruh pengajuan.
         $this->notifier->toOwners($item->booking, BookingEvent::OperatorCancellationRequested);
 
-        return $requested;
+        return $counts;
     }
 
     /**
+     * Pesanan berjalan untuk produk yang sama, dari belum dibayar sampai terkonfirmasi.
+     *
      * @return Collection<int, BookingItem>
      */
-    public function confirmedItemsLike(BookingItem $item): Collection
+    public function openItemsLike(BookingItem $item): Collection
     {
         return BookingItem::active()
-            ->where('operator_id', $item->operator_id)
             ->where('bookable_type', $item->bookable_type)->where('bookable_id', $item->bookable_id)
-            ->whereRelation('booking', 'status', '=', BookingStatus::Confirmed->value)
+            ->whereHas('booking', fn (Builder $booking) => $booking->whereIn('status', [
+                BookingStatus::WaitingForPayment, BookingStatus::WaitingForValidation, BookingStatus::Confirmed,
+            ]))
             ->with('booking')->orderBy('id')->get();
     }
 
@@ -347,20 +385,22 @@ class BookingService
         }
     }
 
-    private function requestOneItem(BookingItem $item, User $operator, string $reason): void
+    private function createItemRequest(Booking $booking, BookingItem $item, int $operatorId, string $reason): void
     {
-        $this->locked($item->booking, function (Booking $booking) use ($item, $operator, $reason): void {
-            $item = $booking->items()->findOrFail($item->id);
+        $booking->cancellationRequests()->create([
+            'booking_item_id' => $item->id, 'requested_by' => $operatorId, 'reason' => $reason, 'status' => ReviewStatus::Pending,
+        ]);
+        $this->audit->record('cancellation.requested', "Operator mengajukan pembatalan pesanan pada booking {$booking->code}", $booking);
+    }
 
-            if (! $item->canOperatorCancel()) {
-                throw new BookingException('Pesanan ini tidak dapat diajukan untuk dibatalkan, atau pengajuannya sedang diperiksa.');
-            }
-
-            $booking->cancellationRequests()->create([
-                'booking_item_id' => $item->id, 'requested_by' => $operator->id, 'reason' => $reason, 'status' => ReviewStatus::Pending,
-            ]);
-            $this->audit->record('cancellation.requested', "Operator mengajukan pembatalan pesanan pada booking {$booking->code}", $booking);
-        });
+    /**
+     * Booking yang belum dibayar dibatalkan seluruhnya, karena totalnya sudah tidak sesuai dengan isinya.
+     */
+    private function closeWithdrawn(Booking $booking, BookingItem $item): void
+    {
+        $this->close($booking, BookingStatus::Cancelled);
+        $this->audit->record('booking.cancelled', "Booking {$booking->code} dibatalkan karena operator membatalkan produknya", $booking, bySystem: true);
+        $this->notifier->aboutItem($item, BookingEvent::ProductWithdrawn, $booking->customer_id, null);
     }
 
     private function applyBookingDecision(Booking $booking, CancellationRequest $request, bool $approved, string $note): void
@@ -385,6 +425,8 @@ class BookingService
         $item = $booking->items()->findOrFail($request->booking_item_id);
 
         if (! $approved) {
+            // Produk tetap berjalan, jadi tanda pada booking yang masih divalidasi ikut dicabut.
+            BookingItem::where('bookable_type', $item->bookable_type)->where('bookable_id', $item->bookable_id)->update(['withdrawal_reason' => null]);
             $this->notifier->aboutItem($item, BookingEvent::ItemCancellationRejected, $item->operator_id, $note);
 
             return;

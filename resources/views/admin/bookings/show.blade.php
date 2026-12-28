@@ -50,6 +50,15 @@
                     @if ($pendingCancellations->isNotEmpty())
                         <p class="lead-text">Putuskan pembatalan lebih dahulu sebelum memeriksa bukti ini.</p>
                     @else
+                        @php($withdrawn = $booking->items->filter(fn ($item) => $item->isWithdrawn()))
+                        @if ($withdrawn->isNotEmpty())
+                            <div class="alert alert-danger">
+                                <strong>Operator sudah membatalkan produk ini:</strong>
+                                @foreach ($withdrawn as $item)<br>{{ $item->description }}. Alasan: {{ $item->withdrawal_reason }}@endforeach
+                                <hr>
+                                Setujui bila dananya sudah masuk; pengajuan pembatalannya langsung dibuat untuk Anda putuskan. Bila bukti ditolak, seluruh booking dibatalkan.
+                            </div>
+                        @endif
                         <form method="POST" action="{{ route('admin.payments.approve', $payment) }}" class="mb-4">
                             @csrf
                             <button class="btn btn-primary">Setujui pembayaran</button>

@@ -9,11 +9,15 @@
     <form class="form-medium" method="POST" action="{{ route('bookings.assigned.cancel.store', $item) }}">
         @csrf
         <x-textarea name="reason" label="Alasan" rows="4" maxlength="1000" required />
-        @if ($item->bookable_type !== 'room_type')
+        @if ($openCount > 0)
+            @php($onlyWhole = ! $item->canOperatorCancel())
             <div class="form-check mb-4">
-                <input class="form-check-input" type="checkbox" id="whole_product" name="whole_product" value="1" aria-describedby="whole-info" @checked(old('whole_product'))>
-                <label class="form-check-label" for="whole_product">Batalkan seluruh {{ $item->bookable_type === 'flight' ? 'penerbangan' : 'keberangkatan tur' }} ini ({{ $sameProductCount }} pesanan terkonfirmasi)</label>
-                <div class="form-text" id="whole-info">Penjualannya langsung dihentikan, dan semua pesanan terkonfirmasi ikut diajukan.</div>
+                <input class="form-check-input" type="checkbox" id="whole_product" name="whole_product" value="1" aria-describedby="whole-info" @checked(old('whole_product')) @required($onlyWhole)>
+                <label class="form-check-label" for="whole_product">Batalkan seluruh {{ $item->bookable_type === 'flight' ? 'penerbangan' : 'keberangkatan tur' }} ini ({{ $openCount }} pesanan)</label>
+                <div class="form-text" id="whole-info">
+                    Penjualan langsung dihentikan. Pesanan terkonfirmasi diajukan ke Owner, yang menunggu validasi ditandai, dan yang belum dibayar langsung dibatalkan.
+                    @if ($onlyWhole) Pembayaran pesanan ini masih divalidasi, sehingga hanya dapat dibatalkan bersama seluruh produknya. @endif
+                </div>
             </div>
         @endif
         <button class="btn btn-primary">Ajukan pembatalan</button>

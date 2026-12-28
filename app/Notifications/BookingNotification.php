@@ -78,6 +78,11 @@ class BookingNotification extends Notification
                 "Catatan: {$this->note}",
                 'Bagian lain dari booking ini, bila ada, tetap berlaku.',
             ]],
+            BookingEvent::ProductWithdrawn => ['Booking dibatalkan penyedia layanan', [
+                "Booking {$code} dibatalkan karena penyedia layanan membatalkan produk berikut: {$this->itemDescription()}",
+                'Jangan melakukan pembayaran untuk booking ini. Jika Anda terlanjur mentransfer, hubungi kami dengan menyebutkan kode booking.',
+                'Produk lain dalam booking ini, bila ada, dapat dipesan ulang.',
+            ]],
             default => ['Booking diperbarui', ["Ada perubahan pada booking {$code}."]],
         };
     }

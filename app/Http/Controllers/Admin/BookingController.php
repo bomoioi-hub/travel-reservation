@@ -47,7 +47,7 @@ class BookingController extends Controller
     {
         $this->bookings->approvePayment($payment, $request->user());
 
-        return back()->with('status', 'Pembayaran disetujui. Booking terkonfirmasi.');
+        return back()->with('status', 'Pembayaran disetujui. Booking terkonfirmasi.'.($payment->booking->hasPendingCancellation() ? ' Putuskan juga pembatalan dari operator.' : ''));
     }
 
     public function rejectPayment(Request $request, Payment $payment): RedirectResponse
@@ -55,7 +55,9 @@ class BookingController extends Controller
         $data = $request->validate(['review_note' => ['required', 'string', 'max:500']]);
         $this->bookings->rejectPayment($payment, $request->user(), $data['review_note']);
 
-        return back()->with('status', 'Bukti ditolak. Customer mendapat batas waktu baru untuk mengunggah ulang.');
+        return back()->with('status', $payment->booking()->firstOrFail()->status === BookingStatus::Cancelled
+            ? 'Bukti ditolak dan booking dibatalkan karena produknya sudah dibatalkan operator.'
+            : 'Bukti ditolak. Customer mendapat batas waktu baru untuk mengunggah ulang.');
     }
 
     public function decideCancellation(Request $request, CancellationRequest $cancellation): RedirectResponse

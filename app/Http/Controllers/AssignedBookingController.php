@@ -32,13 +32,13 @@ class AssignedBookingController extends Controller
     {
         $item = $this->own($request, $item);
 
-        if (! $item->canOperatorCancel()) {
+        if (! $item->canOperatorCancel() && ! $item->canWithdrawProduct()) {
             return redirect()->route('bookings.assigned')->withErrors(['booking' => 'Pesanan ini tidak dapat diajukan untuk dibatalkan, atau pengajuannya sedang diperiksa.']);
         }
 
         return view('bookings.operator-cancellation', [
             'item' => $item,
-            'sameProductCount' => $item->bookable_type === 'room_type' ? 0 : $bookings->confirmedItemsLike($item)->count(),
+            'openCount' => $item->canWithdrawProduct() ? $bookings->openItemsLike($item)->count() : 0,
         ]);
     }
 
@@ -46,9 +46,16 @@ class AssignedBookingController extends Controller
     {
         $item = $this->own($request, $item);
         $data = $request->validate(['reason' => ['required', 'string', 'max:1000']]);
-        $count = $bookings->requestItemCancellation($item, $request->user(), $data['reason'], $request->boolean('whole_product'));
 
-        return redirect()->route('bookings.assigned')->with('status', "Pembatalan {$count} pesanan diajukan. Pesanan tetap berlaku sampai Owner memutuskan.");
+        if (! $request->boolean('whole_product')) {
+            $bookings->requestItemCancellation($item, $request->user(), $data['reason']);
+
+            return redirect()->route('bookings.assigned')->with('status', 'Pembatalan diajukan. Pesanan tetap berlaku sampai Owner memutuskan.');
+        }
+
+        $counts = $bookings->withdrawProduct($item, $request->user(), $data['reason']);
+
+        return redirect()->route('bookings.assigned')->with('status', "Penjualan dihentikan. {$counts['requested']} pesanan diajukan ke Owner, {$counts['flagged']} yang menunggu validasi ditandai, dan {$counts['closed']} yang belum dibayar dibatalkan.");
     }
 
     private function own(Request $request, int $item): BookingItem
