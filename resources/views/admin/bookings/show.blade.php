@@ -1,7 +1,7 @@
 @php
     use App\Enums\BookingStatus;
     use App\Enums\ReviewStatus;
-    $pendingCancellation = $booking->status->isPaidAndOpen() ? $booking->cancellationRequests->firstWhere('status', ReviewStatus::Pending) : null;
+    $pendingCancellations = $booking->status->isPaidAndOpen() ? $booking->cancellationRequests->where('status', ReviewStatus::Pending) : collect();
 @endphp
 <x-layout :title="$booking->code">
     <h1>{{ $booking->code }}</h1>
@@ -17,16 +17,29 @@
             </dl>
         </section>
         <section class="col-lg-5">
-            @if ($pendingCancellation)
-                <h2>Putuskan pembatalan</h2>
-                <p>Alasan customer: {{ $pendingCancellation->reason }}</p>
-                <form method="POST" action="{{ route('admin.cancellations.decide', $pendingCancellation) }}" class="mb-5">
+            @foreach ($pendingCancellations as $cancellation)
+                @php($sameProduct = $cancellation->isFromOperator() ? App\Models\CancellationRequest::pendingForSameProduct($cancellation)->count() : 0)
+                <h2>{{ $cancellation->isFromOperator() ? 'Pembatalan dari operator' : 'Pembatalan dari customer' }}</h2>
+                @if ($cancellation->isFromOperator())
+                    <p><strong>{{ $cancellation->item->description }}</strong><br>Diajukan {{ $cancellation->item->operator->name }}. Hanya bagian ini yang dibatalkan.</p>
+                @endif
+                <p>Alasan: {{ $cancellation->reason }}</p>
+                <form method="POST" action="{{ route('admin.cancellations.decide', $cancellation) }}" class="mb-5">
                     @csrf
-                    <x-textarea name="decision_note" label="Catatan untuk customer" maxlength="500" required />
-                    <button class="btn btn-primary" name="decision" value="approve" onclick="return confirm('Batalkan booking ini dan kembalikan stoknya?')">Setujui pembatalan</button>
+                    <div class="mb-3">
+                        <label class="form-label" for="note-{{ $cancellation->id }}">{{ $cancellation->isFromOperator() ? 'Catatan untuk customer dan operator' : 'Catatan untuk customer' }}</label>
+                        <textarea class="form-control" id="note-{{ $cancellation->id }}" name="decision_note" rows="3" maxlength="500" required></textarea>
+                    </div>
+                    @if ($sameProduct > 0)
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="whole-{{ $cancellation->id }}" name="whole_product" value="1">
+                            <label class="form-check-label" for="whole-{{ $cancellation->id }}">Terapkan juga pada {{ $sameProduct }} pengajuan lain untuk produk yang sama</label>
+                        </div>
+                    @endif
+                    <button class="btn btn-primary" name="decision" value="approve" onclick="return confirm('Setujui pembatalan ini dan kembalikan stoknya?')">Setujui pembatalan</button>
                     <button class="btn btn-outline-ink" name="decision" value="reject">Tolak pembatalan</button>
                 </form>
-            @endif
+            @endforeach
 
             <h2>Pembayaran</h2>
             @forelse ($booking->payments as $payment)
@@ -34,7 +47,7 @@
                     <a href="{{ route('payments.proof', $payment) }}" target="_blank" rel="noopener">Lihat bukti</a>
                     @if ($payment->review_note)<br>Alasan penolakan: {{ $payment->review_note }}@endif</p>
                 @if ($payment->status === ReviewStatus::Pending && $booking->status === BookingStatus::WaitingForValidation)
-                    @if ($pendingCancellation)
+                    @if ($pendingCancellations->isNotEmpty())
                         <p class="lead-text">Putuskan pembatalan lebih dahulu sebelum memeriksa bukti ini.</p>
                     @else
                         <form method="POST" action="{{ route('admin.payments.approve', $payment) }}" class="mb-4">
@@ -53,7 +66,7 @@
             @endforelse
 
             @foreach ($booking->cancellationRequests->where('status', '!==', ReviewStatus::Pending) as $cancellation)
-                <h2 class="mt-4">Pengajuan pembatalan</h2>
+                <h2 class="mt-4">{{ $cancellation->isFromOperator() ? 'Pembatalan dari operator' : 'Pembatalan dari customer' }}</h2>
                 <p><x-status :value="$cancellation->status" />, <x-waktu :value="$cancellation->decided_at" /><br>Alasan: {{ $cancellation->reason }}<br>Catatan: {{ $cancellation->decision_note }}</p>
             @endforeach
         </section>

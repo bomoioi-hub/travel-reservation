@@ -43,13 +43,14 @@ class FinancialReport
     }
 
     /**
-     * Pembatalan atas booking yang pembayarannya pernah disetujui.
+     * Pembatalan atas booking yang pembayarannya pernah disetujui, dengan nilai item yang benar-benar batal.
      *
      * @return Builder<CancellationRequest>
      */
     public function cancellations(): Builder
     {
-        return CancellationRequest::with('booking.customer')
+        return CancellationRequest::with(['booking.customer', 'item.operator'])
+            ->withSum('cancelledItems as amount', 'subtotal')
             ->where('status', ReviewStatus::Approved)
             ->where('decided_at', '>=', $this->start)->where('decided_at', '<', $this->end)
             ->whereHas('booking.payments', fn (Builder $payments) => $payments->where('status', ReviewStatus::Approved))
@@ -62,7 +63,7 @@ class FinancialReport
     public function summary(): array
     {
         $received = (int) $this->payments()->sum('amount');
-        $cancelled = (int) DB::table('bookings')->whereIn('id', $this->bookingIds($this->cancellations()))->sum('total');
+        $cancelled = (int) $this->cancelledItems()->sum('subtotal');
 
         return [
             'received' => $received,
@@ -97,10 +98,9 @@ class FinancialReport
      */
     private function breakdown(callable $group): Collection
     {
-        $sum = fn (Builder $source): Collection => $group(DB::table('booking_items')->whereIn('booking_id', $this->bookingIds($source)))
-            ->selectRaw('SUM(subtotal) as total')->pluck('total', 'label');
-        $received = $sum($this->payments());
-        $cancelled = $sum($this->cancellations());
+        $sum = fn (QueryBuilder $items): Collection => $group($items)->selectRaw('SUM(subtotal) as total')->pluck('total', 'label');
+        $received = $sum(DB::table('booking_items')->whereIn('booking_id', $this->payments()->reorder()->select('booking_id')->toBase()));
+        $cancelled = $sum($this->cancelledItems());
 
         return $received->keys()->merge($cancelled->keys())->unique()->mapWithKeys(fn (int|string $label): array => [$label => [
             'received' => (int) ($received[$label] ?? 0),
@@ -109,8 +109,8 @@ class FinancialReport
         ]]);
     }
 
-    private function bookingIds(Builder $source): QueryBuilder
+    private function cancelledItems(): QueryBuilder
     {
-        return $source->reorder()->select('booking_id')->toBase();
+        return DB::table('booking_items')->whereIn('cancellation_request_id', $this->cancellations()->reorder()->select('id')->toBase());
     }
 }

@@ -33,9 +33,16 @@
             @endif
 
             @foreach ($booking->cancellationRequests as $cancellation)
-                <h2 class="mt-4">Pengajuan pembatalan</h2>
-                <p><x-status :value="$cancellation->status" /><br>Alasan Anda: {{ $cancellation->reason }}
-                    @if ($cancellation->decision_note)<br>Catatan: {{ $cancellation->decision_note }}@endif</p>
+                @if (! $cancellation->isFromOperator())
+                    <h2 class="mt-4">Pengajuan pembatalan</h2>
+                    <p><x-status :value="$cancellation->status" /><br>Alasan Anda: {{ $cancellation->reason }}
+                        @if ($cancellation->decision_note)<br>Catatan: {{ $cancellation->decision_note }}@endif</p>
+                @elseif ($cancellation->status === App\Enums\ReviewStatus::Approved)
+                    <h2 class="mt-4">Dibatalkan penyedia layanan</h2>
+                    <p>{{ $cancellation->item->description }}<br>Catatan: {{ $cancellation->decision_note }}</p>
+                @elseif ($cancellation->status === App\Enums\ReviewStatus::Pending)
+                    <p class="lead-text mt-4">Ada perubahan dari penyedia layanan yang sedang diperiksa. Kami mengabari Anda lewat email bila booking ini terpengaruh.</p>
+                @endif
             @endforeach
 
             @if ($booking->canRequestCancellation())

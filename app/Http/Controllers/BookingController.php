@@ -28,7 +28,7 @@ class BookingController extends Controller
 
     public function show(Request $request, Settings $settings, string $code): View
     {
-        $booking = $this->own($request, $code)->load(['items.guests', 'payments', 'cancellationRequests']);
+        $booking = $this->own($request, $code)->load(['items.guests', 'payments', 'cancellationRequests.item']);
 
         return view('bookings.show', compact('booking', 'settings'));
     }

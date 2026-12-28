@@ -4,7 +4,7 @@
         <p class="lead-text">Pesanan untuk produk Anda tampil di sini setelah customer mengunggah bukti bayar.</p>
     @else
         <div class="table-responsive"><table class="table">
-            <thead><tr><th>Produk</th><th>Tanggal</th><th>Atas nama</th><th>Kontak pemesan</th><th>Status</th></tr></thead>
+            <thead><tr><th>Produk</th><th>Tanggal</th><th>Atas nama</th><th>Kontak pemesan</th><th>Status</th><th><span class="visually-hidden">Tindakan</span></th></tr></thead>
             <tbody>
                 @foreach ($items as $item)
                     <tr>
@@ -12,7 +12,14 @@
                         <td><x-tanggal :value="$item->starts_on" /></td>
                         <td>{{ $item->guests->pluck('name')->join(', ') }}</td>
                         <td>{{ $item->booking->customer->name }}<br><span class="text-secondary">{{ $item->booking->customer->customerProfile?->phone ?? '-' }}</span></td>
-                        <td><x-status :value="$item->booking->status" /></td>
+                        <td>
+                            <x-status :value="$item->isCancelled() ? App\Enums\BookingStatus::Cancelled : $item->booking->status" />
+                            @if ($request = $item->cancellationRequests->first())
+                                @if ($request->status === App\Enums\ReviewStatus::Pending)<br><span class="text-secondary">Pembatalan diperiksa Owner</span>
+                                @elseif ($request->status === App\Enums\ReviewStatus::Rejected)<br><span class="text-secondary">Pembatalan ditolak: {{ $request->decision_note }}</span>@endif
+                            @endif
+                        </td>
+                        <td class="text-end">@if ($item->canOperatorCancel())<a class="btn btn-sm btn-outline-ink" href="{{ route('bookings.assigned.cancel', $item) }}" aria-label="Ajukan pembatalan {{ $item->booking->code }}">Ajukan batal</a>@endif</td>
                     </tr>
                 @endforeach
             </tbody>

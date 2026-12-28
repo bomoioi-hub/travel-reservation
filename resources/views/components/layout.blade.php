@@ -32,7 +32,7 @@
                         @can('payments.validate')
                             <x-nav-item route="admin.bookings.index" active="admin.bookings.*">Booking</x-nav-item>
                         @elsecan('bookings.view_assigned')
-                            <x-nav-item route="bookings.assigned" active="bookings.assigned">Booking</x-nav-item>
+                            <x-nav-item route="bookings.assigned" active="bookings.assigned*">Booking</x-nav-item>
                         @endcan
                         @can('products.manage_own')
                             <x-nav-item route="manage.index" active="manage.*">Produk</x-nav-item>

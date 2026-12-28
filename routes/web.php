@@ -70,7 +70,11 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::get('/bukti-bayar/{payment}', PaymentProofController::class)->name('payments.proof');
-    Route::get('/booking-ditugaskan', AssignedBookingController::class)->middleware(['can:bookings.view_assigned', SyncDueBookings::class])->name('bookings.assigned');
+    Route::controller(AssignedBookingController::class)->prefix('booking-ditugaskan')->middleware(['can:bookings.view_assigned', SyncDueBookings::class])->group(function () {
+        Route::get('/', 'index')->name('bookings.assigned');
+        Route::get('/{item}/batal', 'createCancellation')->whereNumber('item')->name('bookings.assigned.cancel');
+        Route::post('/{item}/batal', 'storeCancellation')->whereNumber('item')->name('bookings.assigned.cancel.store');
+    });
 
     Route::prefix('kelola')->name('manage.')->middleware('can:products.manage_own')->group(function () {
         Route::get('/', [ProductController::class, 'index'])->name('index');

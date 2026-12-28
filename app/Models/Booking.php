@@ -50,6 +50,11 @@ class Booking extends Model
         return $this->hasMany(CancellationRequest::class)->latest('id');
     }
 
+    public function cancelledAmount(): int
+    {
+        return $this->items->filter(fn (BookingItem $item) => $item->isCancelled())->sum('subtotal');
+    }
+
     public function hasPendingCancellation(): bool
     {
         return $this->cancellationRequests()->where('status', ReviewStatus::Pending)->exists();
@@ -66,7 +71,7 @@ class Booking extends Model
     public function canRequestCancellation(): bool
     {
         return $this->status->isPaidAndOpen()
-            && $this->items->min(fn (BookingItem $item) => $item->starts_on->toDateString()) > app(Settings::class)->today()
+            && $this->items->reject(fn (BookingItem $item) => $item->isCancelled())->min(fn (BookingItem $item) => $item->starts_on->toDateString()) > app(Settings::class)->today()
             && ! $this->hasPendingCancellation();
     }
 }

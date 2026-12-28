@@ -39,7 +39,7 @@ class BookingController extends Controller
     public function show(Booking $booking): View
     {
         return view('admin.bookings.show', [
-            'booking' => $booking->load(['customer.customerProfile', 'items.guests', 'items.operator', 'payments', 'cancellationRequests']),
+            'booking' => $booking->load(['customer.customerProfile', 'items.guests', 'items.operator', 'payments', 'cancellationRequests.item.operator']),
         ]);
     }
 
@@ -64,9 +64,10 @@ class BookingController extends Controller
             'decision' => ['required', 'in:approve,reject'],
             'decision_note' => ['required', 'string', 'max:500'],
         ]);
+        $decide = $request->boolean('whole_product') ? 'decideForWholeProduct' : 'decideCancellation';
         $isApproved = $data['decision'] === 'approve';
-        $this->bookings->decideCancellation($cancellation, $request->user(), $isApproved, $data['decision_note']);
+        $count = (int) $this->bookings->{$decide}($cancellation, $request->user(), $isApproved, $data['decision_note']);
 
-        return back()->with('status', $isApproved ? 'Pembatalan disetujui dan stok dikembalikan.' : 'Pembatalan ditolak. Booking tetap berlaku.');
+        return back()->with('status', $isApproved ? 'Pembatalan disetujui dan stok dikembalikan.'.($count > 1 ? " {$count} pengajuan diputuskan." : '') : 'Pembatalan ditolak. Pesanan tetap berlaku.');
     }
 }

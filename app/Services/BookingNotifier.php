@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\BookingEvent;
 use App\Enums\RoleName;
 use App\Models\Booking;
+use App\Models\BookingItem;
 use App\Models\User;
 use App\Notifications\BookingNotification;
 use Illuminate\Support\Collection;
@@ -29,7 +30,21 @@ class BookingNotifier
 
     public function toOperators(Booking $booking, BookingEvent $event): void
     {
-        $this->send($booking, $event, null, fn () => User::whereKey($booking->items()->pluck('operator_id')->unique())->get());
+        // Bagian yang sudah batal sebelumnya tidak dikabarkan lagi.
+        $items = $booking->items()->active()->get();
+        $snapshot = (clone $booking)->setRelation('items', $items);
+
+        $this->send($snapshot, $event, null, fn () => User::whereKey($items->pluck('operator_id')->unique())->get());
+    }
+
+    /**
+     * Kabar tentang satu bagian booking, untuk customer atau operator pemilik produknya.
+     */
+    public function aboutItem(BookingItem $item, BookingEvent $event, int $recipientId, ?string $note): void
+    {
+        $snapshot = (clone $item->booking)->setRelation('items', $item->newCollection([$item]));
+
+        $this->send($snapshot, $event, $note, fn () => User::whereKey($recipientId)->get());
     }
 
     /**

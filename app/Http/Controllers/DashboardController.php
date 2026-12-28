@@ -26,7 +26,7 @@ class DashboardController extends Controller
                 'user' => $user,
                 'profile' => $user->profile(),
                 'bookings' => Booking::where('customer_id', $user->id)->with('items')->latest('id')->limit(5)->get(),
-                'assignedCount' => BookingItem::where('operator_id', $user->id)->whereRelation('booking', 'status', '=', BookingStatus::Confirmed->value)->count(),
+                'assignedCount' => BookingItem::active()->where('operator_id', $user->id)->whereRelation('booking', 'status', '=', BookingStatus::Confirmed->value)->count(),
             ]);
         }
 

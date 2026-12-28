@@ -73,6 +73,11 @@ class BookingNotification extends Notification
             BookingEvent::Expired => ['Booking kedaluwarsa', ["Booking {$code} kedaluwarsa karena bukti bayar tidak diunggah sampai batas waktunya. Silakan pesan ulang bila masih memerlukannya."]],
             BookingEvent::CancellationRejected => ['Pembatalan ditolak', ["Pengajuan pembatalan booking {$code} ditolak, sehingga booking tetap berlaku. Catatan: {$this->note}"]],
             BookingEvent::Cancelled => ['Booking dibatalkan', ["Pengajuan pembatalan booking {$code} disetujui dan booking sudah dibatalkan. Catatan: {$this->note}"]],
+            BookingEvent::ItemCancelled => ['Sebagian booking dibatalkan', [
+                "Bagian berikut dari booking {$code} dibatalkan oleh penyedia layanan: {$this->itemDescription()}",
+                "Catatan: {$this->note}",
+                'Bagian lain dari booking ini, bila ada, tetap berlaku.',
+            ]],
             default => ['Booking diperbarui', ["Ada perubahan pada booking {$code}."]],
         };
     }
@@ -82,9 +87,11 @@ class BookingNotification extends Notification
      */
     private function ownerContent(): array
     {
-        return $this->event === BookingEvent::CancellationRequested
-            ? ['Pengajuan pembatalan perlu diputuskan', ["Customer mengajukan pembatalan booking {$this->booking->code} senilai {$this->total()}."]]
-            : ['Bukti bayar perlu diperiksa', ["Customer mengunggah bukti bayar {$this->total()} untuk booking {$this->booking->code}."]];
+        return match ($this->event) {
+            BookingEvent::CancellationRequested => ['Pengajuan pembatalan perlu diputuskan', ["Customer mengajukan pembatalan booking {$this->booking->code} senilai {$this->total()}."]],
+            BookingEvent::OperatorCancellationRequested => ['Operator mengajukan pembatalan', ["Operator mengajukan pembatalan pesanan pada booking {$this->booking->code}. Pengajuan lain untuk produk yang sama, bila ada, dapat diputuskan sekaligus."]],
+            default => ['Bukti bayar perlu diperiksa', ["Customer mengunggah bukti bayar {$this->total()} untuk booking {$this->booking->code}."]],
+        };
     }
 
     /**
@@ -97,9 +104,20 @@ class BookingNotification extends Notification
         $items = $this->booking->items->where('operator_id', $operator->id)
             ->map(fn ($item) => "{$item->description}: {$item->quantity}")->values()->all();
 
-        return $this->event === BookingEvent::Cancelled
-            ? ['Pesanan dibatalkan', ['Pesanan berikut dibatalkan dan stoknya sudah dikembalikan:', ...$items]]
-            : ['Pesanan baru terkonfirmasi', ['Pesanan berikut sudah dibayar dan terkonfirmasi:', ...$items]];
+        return match ($this->event) {
+            BookingEvent::ItemCancelled => ['Pembatalan disetujui', ['Pengajuan pembatalan Anda disetujui untuk pesanan berikut:', ...$items, "Catatan: {$this->note}"]],
+            BookingEvent::ItemCancellationRejected => ['Pembatalan ditolak', ['Pengajuan pembatalan Anda ditolak, sehingga pesanan berikut tetap harus dilayani:', ...$items, "Catatan: {$this->note}"]],
+            BookingEvent::Cancelled => ['Pesanan dibatalkan', ['Pesanan berikut dibatalkan dan stoknya sudah dikembalikan:', ...$items]],
+            default => ['Pesanan baru terkonfirmasi', ['Pesanan berikut sudah dibayar dan terkonfirmasi:', ...$items]],
+        };
+    }
+
+    /**
+     * Kurung siku dibuang agar nama produk tidak terbaca sebagai tautan markdown.
+     */
+    private function itemDescription(): string
+    {
+        return str_replace(['[', ']'], '', (string) $this->booking->items->first()?->description);
     }
 
     private function total(): string

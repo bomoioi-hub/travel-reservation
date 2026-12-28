@@ -50,7 +50,7 @@ class ReportController extends Controller
             }
 
             foreach ($report->cancellations()->lazy() as $cancellation) {
-                $this->row($file, [$this->local($cancellation->decided_at), 'Pembatalan', $cancellation->booking->code, $cancellation->booking->customer->name, -$cancellation->booking->total]);
+                $this->row($file, [$this->local($cancellation->decided_at), $cancellation->isFromOperator() ? 'Pembatalan operator' : 'Pembatalan customer', $cancellation->booking->code, $cancellation->booking->customer->name, -(int) $cancellation->amount]);
             }
 
             fclose($file);
