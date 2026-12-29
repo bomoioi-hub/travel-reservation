@@ -56,7 +56,7 @@ b, strong, .fw-bold { font-weight: 600 !important; }
 /* Kontrol: tombol dan isian selalu sama tinggi */
 .btn {
     --bs-btn-font-weight: 500; --bs-btn-padding-x: 16px; --bs-btn-padding-y: 0; --bs-btn-line-height: 1;
-    display: inline-flex; align-items: center; justify-content: center; min-height: var(--control);
+    display: inline-flex; align-items: center; justify-content: center; min-height: var(--control); white-space: nowrap;
     transition: color 150ms var(--ease), background-color 150ms var(--ease), border-color 150ms var(--ease);
 }
 .btn-sm { --bs-btn-padding-x: 12px; min-height: 32px; }

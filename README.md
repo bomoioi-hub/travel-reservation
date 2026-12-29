@@ -10,17 +10,39 @@ Aplikasi ini dibangun dengan Laravel 13, Bootstrap 5, dan MariaDB. Bootstrap dan
 
 Semua data pada gambar berikut adalah data contoh.
 
-| Mencari penerbangan | Memilih kamar hotel |
+### Customer
+
+| Pendaftaran | Mencari penerbangan |
 | --- | --- |
-| ![Pencarian penerbangan](docs/screenshots/penerbangan.png) | ![Pilihan kamar hotel](docs/screenshots/hotel.png) |
+| ![Pendaftaran](docs/screenshots/pendaftaran.png) | ![Mencari penerbangan](docs/screenshots/penerbangan.png) |
+| **Memilih kamar hotel** | **Memilih tanggal tur** |
+| ![Memilih kamar hotel](docs/screenshots/hotel.png) | ![Memilih tanggal tur](docs/screenshots/tur.png) |
 | **Keranjang berisi beberapa produk** | **Pembayaran dan batas waktunya** |
-| ![Keranjang](docs/screenshots/keranjang.png) | ![Halaman pembayaran](docs/screenshots/pembayaran.png) |
-| **Dasbor Owner** | **Memeriksa bukti bayar** |
-| ![Dasbor Owner](docs/screenshots/dasbor-owner.png) | ![Validasi pembayaran](docs/screenshots/validasi-pembayaran.png) |
-| **Laporan keuangan** | **Mengelola produk** |
-| ![Laporan keuangan](docs/screenshots/laporan-keuangan.png) | ![Pengelolaan produk](docs/screenshots/kelola-produk.png) |
-| **Pembatalan dari operator** | **Tampilan ponsel** |
-| ![Pengajuan pembatalan operator](docs/screenshots/pembatalan-operator.png) | <img src="docs/screenshots/ponsel.png" alt="Tampilan ponsel" width="260"> |
+| ![Keranjang berisi beberapa produk](docs/screenshots/keranjang.png) | ![Pembayaran dan batas waktunya](docs/screenshots/pembayaran.png) |
+| **Daftar booking** | **Tampilan ponsel** |
+| ![Daftar booking](docs/screenshots/daftar-booking.png) | <img src="docs/screenshots/ponsel.png" alt="Tampilan ponsel" width="260"> |
+
+### Operator
+
+Operator juga mengelola produknya lewat halaman yang sama dengan Owner, terbatas pada produk miliknya.
+
+| Pesanan yang ditugaskan | Mengajukan pembatalan |
+| --- | --- |
+| ![Pesanan yang ditugaskan](docs/screenshots/pesanan-operator.png) | ![Mengajukan pembatalan](docs/screenshots/pembatalan-operator.png) |
+
+### Owner
+
+| Dasbor | Daftar booking |
+| --- | --- |
+| ![Dasbor](docs/screenshots/dasbor-owner.png) | ![Daftar booking](docs/screenshots/kelola-booking.png) |
+| **Memeriksa bukti bayar** | **Memutuskan pembatalan** |
+| ![Memeriksa bukti bayar](docs/screenshots/validasi-pembayaran.png) | ![Memutuskan pembatalan](docs/screenshots/keputusan-pembatalan.png) |
+| **Mengelola produk** | **Mengelola pengguna** |
+| ![Mengelola produk](docs/screenshots/kelola-produk.png) | ![Mengelola pengguna](docs/screenshots/pengguna.png) |
+| **Laporan keuangan** | **Jejak audit** |
+| ![Laporan keuangan](docs/screenshots/laporan-keuangan.png) | ![Jejak audit](docs/screenshots/jejak-audit.png) |
+| **Pengaturan** |  |
+| ![Pengaturan](docs/screenshots/pengaturan.png) |  |
 
 ## Peran pengguna
 
